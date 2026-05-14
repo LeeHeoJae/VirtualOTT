@@ -1,6 +1,8 @@
 from socket import *
 import json
 
+from packet import Packet
+
 serverPort = 60001
 serverSocket = socket(AF_INET, SOCK_DGRAM)
 serverSocket.bind(('', serverPort))
@@ -17,8 +19,8 @@ index = {
     '9': 'JJJJJJ',
 }
 while True:
-    message, clientAddress = serverSocket.recvfrom(2048)
-    jsonMessage = json.loads(message.decode())
+    clientRequest, clientAddress = serverSocket.recvfrom(2048)
+    jsonMessage = Packet.parse(clientRequest)
     if jsonMessage['type'] == "GET_INDEX":
         response = {
             'type': "RESPONSE_INDEX",

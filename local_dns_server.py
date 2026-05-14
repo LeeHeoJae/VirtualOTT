@@ -1,5 +1,5 @@
 from socket import *
-import json
+from packet import Packet
 
 # 목표: client 에게 query를 받으면 dns 서버들에게 query를 보내서 최종적으로 manifest 파일을 client에게 보내는 것
 
@@ -9,8 +9,8 @@ def main():
     serverSocket.bind(('', serverPort))
     print('local dns server 시작')
     while True:
-        message, clientAddress = serverSocket.recvfrom(2048)
-        jsonMessage = json.loads(message.decode())
+        response, clientAddress = serverSocket.recvfrom(2048)
+        jsonMessage = json.loads(response.decode())
 
 
 
