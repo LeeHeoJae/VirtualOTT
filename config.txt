@@ -1,0 +1,4 @@
+local_dns_server = 127.0.0.1: 60000
+netplus_web_server = 127.0.0.1: 60001
+netplus_dns_server = 127.0.0.1: 60002
+abCDN_dns_server = 127.0.0.1: 60003
