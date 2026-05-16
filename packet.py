@@ -8,7 +8,7 @@ class Packet:
             'type': type,
             **kwargs
         }
-        return json.dumps(data).encode
+        return json.dumps(data).encode()
     @staticmethod
     def parse(data):
         return json.loads(data.decode())
