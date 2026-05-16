@@ -1,38 +1,84 @@
 from socket import *
 from packet import Packet
 
+
 # 목표: client 에게 query를 받으면 dns 서버들에게 query를 보내서 최종적으로 manifest 파일을 client에게 보내는 것
+# request: { from Client
+#     'type' : 'QUERY',
+#     'transaction_id' : N
+#     'index_url' : 'index.netplus.com'
+# } -> response: { Client에게서 query가 들어왔으니 Net+ DNS 서버에게 query
+#     'type' : 'QUERY',
+#     'transaction_id' : N
+#     'index_url' : 'index.netplus.com'
+# }
+# or { from Net+ DNS Server
+#     'type' : 'RESPONSE',
+#     'transaction_id' : N
+#     'index_url' : 'index.netplus.com'
+#     'cdn_ip' : '127.0.0.1',
+#     'cdn_port' : '60003'
+# } -> response: { Net+ DNS 서버에게 abCDN DNS 서버 주소를 받았으니 abCDN DNS 서버에게 query
+#     'type' : 'QUERY',
+#     'transaction_id' : N
+#     'index_url' : 'index.netplus.com'
+# }
+# or { from abCDN DNS Server
+#     'type' : 'MANIFEST',
+#     'transaction_id' : N
+#     'index_url' : 'index.netplus.com'
+#     TODO: Mainfest 구현
+# } -> response: { manifest 받았으니 client에게 전달
+#     'type' : 'MANIFEST',
+#     'transaction_id' : N
+#     'index_url' : 'index.netplus.com'
+#     TODO: Mainfest 구현
+# }
 
 def main():
     server_port = 60000
     server_socket = socket(AF_INET, SOCK_DGRAM)
     server_socket.bind(('', server_port))
     print('Local DNS Server 시작')
+    # 누가 보낸 패킷이었는지와 아이피, 포트를 기억하기 위한 변수
+    client_map = {}
     while True:
-        request, client_address = server_socket.recvfrom(2048)
+        request, (sender_ip, sender_port) = server_socket.recvfrom(2048)
         json_message = Packet.parse(request)
+        transaction_id = json_message['transaction_id']
         # query, response, manifest 세 가지 중 하나
         if json_message['type'] == 'QUERY':
             print('Client에게서 Query')
-            ask_dns(server_socket, 'NET', json_message['index_url'])
+            client_map[transaction_id] = (sender_ip, sender_port)
+            ask_dns(server_socket, 'NET', transaction_id, json_message['index_url'])
         elif json_message['type'] == 'RESPONSE':
             print('Net+ DNS 서버에게서 Response')
-            ask_dns(server_socket, 'CDN', json_message['index_url'])
+            ask_dns(server_socket, 'CDN', transaction_id, json_message['index_url'])
         elif json_message['type'] == 'MANIFEST':
             print('abCDN DNS 서버에게서 MANIFEST를 Response')
-            send_response_client(server_socket, json_message)
+            send_response_client(server_socket, client_map[transaction_id], json_message)
 
 
-def ask_dns(server_socket, target_dns, query_value):
+def ask_dns(server_socket, target_dns, transaction_id, query_value):
+    print(f'{target_dns} DNS 서버에게 Query 요청')
     # TODO: config.txt에서 target_dns에 해당하는 아이피와 포트 불러오기
     if target_dns == 'NET':
         dns_ip = '127.0.0.1'
-        dns_port = '60002'
+        dns_port = 60002
     else:  # CDN
         dns_ip = '127.0.0.1'
-        dns_port = '60003'
-    request_packet = Packet.make('QUERY', index_url=query_value)
+        dns_port = 60003
+    request_packet = Packet.make('QUERY', transaction_id=transaction_id, index_url=query_value)
     server_socket.sendto(request_packet, (dns_ip, dns_port))
+
+
+def send_response_client(server_socket, client, json_message):
+    # TODO
+    # 테스트용 코드
+    (client_ip, client_port) = client
+    request_packet = Packet.make('MANIFEST', index_url=json_message['index_url'])
+    server_socket.sendto(request_packet, (client_ip, client_port))
+
 
 if __name__ == '__main__':
     main()
