@@ -4,21 +4,21 @@ from packet import Packet
 
 
 def main():
-    clientSocket = socket(AF_INET, SOCK_DGRAM)
-    selectedMovie = selectMovie(clientSocket)
+    client_socket = socket(AF_INET, SOCK_DGRAM)
+    selected_movie = select_movie(client_socket)
 
-    clientSocket.close()
+    client_socket.close()
 
 
-def selectMovie(clientSocket):
+def select_movie(client_socket):
     index = input('Input index: ')
     request = Packet.make('GET_INDEX', data=index)
-    clientSocket.sendto(request.encode(), ('127.0.0.1', 60001))
-    webResponse, serverAddress = clientSocket.recvfrom(1024)
-    responseMessage = Packet.parse(webResponse)
-    print(responseMessage)
-    if responseMessage['type'] == 'RESPONSE_INDEX':
-        return responseMessage['data']
+    client_socket.sendto(request.encode(), ('127.0.0.1', 60001))
+    web_response, server_address = client_socket.recvfrom(1024)
+    response_message = Packet.parse(web_response)
+    print(response_message)
+    if response_message['type'] == 'RESPONSE_INDEX':
+        return response_message['data']
 
 
 if __name__ == '__main__':

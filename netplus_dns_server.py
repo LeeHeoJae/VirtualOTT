@@ -14,27 +14,27 @@ from packet import Packet
 
 
 def main():
-    serverPort = 60002
-    serverSocket = socket(AF_INET, SOCK_DGRAM)
-    serverSocket.bind(('', serverPort))
+    server_port = 60002
+    server_socket = socket(AF_INET, SOCK_DGRAM)
+    server_socket.bind(('', server_port))
     print('Net+ dns server 시작')
     while True:
-        request, (ldnsAddress, ldnsPort) = serverSocket.recvfrom(2048)
-        jsonMessage = Packet.parse(request)
+        request, (ldns_address, ldns_port) = server_socket.recvfrom(2048)
+        json_message = Packet.parse(request)
         # query 단 하나
-        if jsonMessage['type'] == 'QUERY':
+        if json_message['type'] == 'QUERY':
             print('LDNS에게 response')
-            sendResponse2LDNS(serverSocket, jsonMessage['data'], ldnsPort)
+            send_response_ldns(server_socket, json_message['data'], ldns_port)
 
 
 
-def sendResponse2LDNS(serverSocket, address, ldnsPort):
+def send_response_ldns(server_socket, address, ldns_port):
     # TODO: config.txt에서 address에 해당하는 아이피와 포트 불러오기
     data = {
         'ip': '127.0.0.1',
         'port': '60003'
     }
-    serverSocket.sendto(Packet.make('RESPONSE', **data), ('127.0.0.1', ldnsPort))
+    server_socket.sendto(Packet.make('RESPONSE', **data), ('127.0.0.1', ldns_port))
 
 if __name__ == '__main__':
     main()

@@ -3,9 +3,9 @@ import json
 
 from packet import Packet
 
-serverPort = 60001
-serverSocket = socket(AF_INET, SOCK_DGRAM)
-serverSocket.bind(('', serverPort))
+server_port = 60001
+server_socket = socket(AF_INET, SOCK_DGRAM)
+server_socket.bind(('', server_port))
 print('net+ web server 시작')
 index = {
     '1': 'AAAAAA',
@@ -19,11 +19,11 @@ index = {
     '9': 'JJJJJJ',
 }
 while True:
-    clientRequest, clientAddress = serverSocket.recvfrom(2048)
-    jsonMessage = Packet.parse(clientRequest)
-    if jsonMessage['type'] == "GET_INDEX":
+    client_request, client_address = server_socket.recvfrom(2048)
+    json_message = Packet.parse(client_request)
+    if json_message['type'] == "GET_INDEX":
         response = {
             'type': "RESPONSE_INDEX",
-            'data': f'https://index.netplus.com/{index[jsonMessage['data']]}'
+            'data': f'https://index.netplus.com/{index[json_message['data']]}'
         }
-        serverSocket.sendto(json.dumps(response).encode(), clientAddress)
+        server_socket.sendto(json.dumps(response).encode(), client_address)
