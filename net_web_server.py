@@ -1,12 +1,19 @@
 from socket import *
-import json
-
 from packet import Packet
+
+# request: { from Client
+#     'type' : 'GET_INDEX',
+#     'movie_id' : '3'
+# } -> response: { Client에게서 query가 들어왔으니 Net+ DNS 서버에게 query
+#     'type' : 'RESPONSE_INDEX',
+#     'movie_id' : '3'
+#     'index_url' : 'https://index.netplus.com/CCCCCC'
+# }
 
 server_port = 60001
 server_socket = socket(AF_INET, SOCK_DGRAM)
 server_socket.bind(('', server_port))
-print('net+ web server 시작')
+print('Net+ web server 시작')
 index = {
     '1': 'AAAAAA',
     '2': 'BBBBBB',
@@ -23,7 +30,7 @@ while True:
     json_message = Packet.parse(client_request)
     if json_message['type'] == "GET_INDEX":
         response = {
-            'type': "RESPONSE_INDEX",
-            'data': f'https://index.netplus.com/{index[json_message['data']]}'
+            'movie_id': index,
+            'index_url': f'https://index.netplus.com/{index[json_message['movie_id']]}'
         }
-        server_socket.sendto(json.dumps(response).encode(), client_address)
+        server_socket.sendto(Packet.make('RESPONSE_INDEX', **response), client_address)
