@@ -13,7 +13,7 @@ from packet import Packet
 server_port = 60001
 server_socket = socket(AF_INET, SOCK_DGRAM)
 server_socket.bind(('', server_port))
-print('Net+ web server 시작')
+print('Net+ Web Server 시작')
 index = {
     '1': 'AAAAAA',
     '2': 'BBBBBB',
@@ -28,9 +28,10 @@ index = {
 while True:
     client_request, client_address = server_socket.recvfrom(2048)
     json_message = Packet.parse(client_request)
+    print(json_message)
     if json_message['type'] == "GET_INDEX":
         response = {
-            'movie_id': index,
+            'movie_id': json_message['movie_id'],
             'index_url': f'https://index.netplus.com/{index[json_message['movie_id']]}'
         }
         server_socket.sendto(Packet.make('RESPONSE_INDEX', **response), client_address)
