@@ -1,6 +1,7 @@
+import json
 from socket import *
-from packet import Packet
 
+from packet import Packet
 
 # 목표: query를 받으면 manifest 파일 전송
 # request: {
@@ -12,8 +13,16 @@ from packet import Packet
 #     'type': 'MANIFEST',
 #     'transaction_id' : N
 #     'index_url' : 'abCDN.net/CCCCCC'
-#     TODO
+#     'manifest' : {
+#           "https://abCDN.net/HXHXHX": {
+#                "movie_id": 8,
+#                "HQ": [61001],
+#                "MQ": [61002],
+#                "LQ": [61003]
+#           }
+#     }
 # }
+manifest = {}
 
 
 def main():
@@ -21,6 +30,9 @@ def main():
     server_socket = socket(AF_INET, SOCK_DGRAM)
     server_socket.bind(('', server_port))
     print('abCDN DNS Server 시작')
+    file = open('manifest.json')
+    global manifest
+    manifest = json.load(file)
     while True:
         request, ldns_address = server_socket.recvfrom(2048)
         json_message = Packet.parse(request)
@@ -32,10 +44,9 @@ def main():
 
 def send_response_ldns(server_socket, address, transaction_id, ldns_address):
     print(f'LDNS에게 Response')
-    # TODO: config.txt에서 address에 해당하는 Manifest 불러와서 전송
     data = {
-        'index_url' : address,
-        # TODO: Manifest
+        'index_url': address,
+        'manifest': manifest[address]
     }
     server_socket.sendto(Packet.make('MANIFEST', transaction_id=transaction_id, **data), ldns_address)
 

@@ -34,8 +34,7 @@ def fetch_manifest(client_socket, selected_url):
     response_message = Packet.parse(ldns_response)
     print(response_message)
     if response_message['type'] == 'MANIFEST':
-        # TODO: Mainfest 구현
-        print(f'Manifest 파일을 불러왔습니다.')
+        print(f'Manifest 파일을 불러왔습니다.{response_message['manifest']}')
         return None
     else:
         print('예상치 못한 패킷이 왔습니다.')

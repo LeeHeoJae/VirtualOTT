@@ -1,0 +1,110 @@
+{
+  "https://abCDN.net/AXAXAX": {
+    "movie_id": 1,
+    "HQ": [
+      61001
+    ],
+    "MQ": [
+      61002
+    ],
+    "LQ": [
+      61003
+    ]
+  },
+  "https://abCDN.net/BXBXBX": {
+    "movie_id": 2,
+    "HQ": [
+      61001
+    ],
+    "MQ": [
+      61001
+    ],
+    "LQ": [
+      61001
+    ]
+  },
+  "https://abCDN.net/CXCXCX": {
+    "movie_id": 3,
+    "HQ": [
+      61001
+    ],
+    "MQ": [
+      61002
+    ],
+    "LQ": [
+      61002
+    ]
+  },
+  "https://abCDN.net/DXDXDX": {
+    "movie_id": 4,
+    "HQ": [
+      61001
+    ],
+    "MQ": [
+      61002
+    ],
+    "LQ": [
+      61003
+    ]
+  },
+  "https://abCDN.net/EXEXEX": {
+    "movie_id": 5,
+    "HQ": [
+      61001
+    ],
+    "MQ": [
+      61002
+    ],
+    "LQ": [
+      61003
+    ]
+  },
+  "https://abCDN.net/FXFXFX": {
+    "movie_id": 6,
+    "HQ": [
+      61001
+    ],
+    "MQ": [
+      61002
+    ],
+    "LQ": [
+      61003
+    ]
+  },
+  "https://abCDN.net/GXGXGX": {
+    "movie_id": 7,
+    "HQ": [
+      61001
+    ],
+    "MQ": [
+      61002
+    ],
+    "LQ": [
+      61003
+    ]
+  },
+  "https://abCDN.net/HXHXHX": {
+    "movie_id": 8,
+    "HQ": [
+      61001
+    ],
+    "MQ": [
+      61002
+    ],
+    "LQ": [
+      61003
+    ]
+  },
+  "https://abCDN.net/IXIXIX": {
+    "movie_id": 9,
+    "HQ": [
+      61001
+    ],
+    "MQ": [
+      61002
+    ],
+    "LQ": [
+      61003
+    ]
+  }
+}

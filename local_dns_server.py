@@ -27,12 +27,25 @@ from packet import Packet
 #     'type' : 'MANIFEST',
 #     'transaction_id' : N
 #     'index_url' : 'abCDN.net/CXCXCX'
-#     TODO: Mainfest 구현
+#     'manifest' : {
+#           "https://abCDN.net/HXHXHX": {
+#                "movie_id": 8,
+#                "HQ": [61001],
+#                "MQ": [61002],
+#                "LQ": [61003]
+#           }
+#     }
 # } -> response: { manifest 받았으니 client에게 전달
 #     'type' : 'MANIFEST',
-#     'transaction_id' : N
 #     'index_url' : 'abCDN.net/CXCXCX'
-#     TODO: Mainfest 구현
+#     'manifest' : {
+#           "https://abCDN.net/HXHXHX": {
+#                "movie_id": 8,
+#                "HQ": [61001],
+#                "MQ": [61002],
+#                "LQ": [61003]
+#           }
+#     }
 # }
 
 def main():
@@ -71,10 +84,8 @@ def ask_dns(server_socket, target_dns, transaction_id, target_address):
 
 
 def send_response_client(server_socket, client, json_message):
-    # TODO
-    # 테스트용 코드
     (client_ip, client_port) = client
-    request_packet = Packet.make('MANIFEST', index_url=json_message['index_url'])
+    request_packet = Packet.make('MANIFEST', index_url=json_message['index_url'], manifest=json_message['manifest'])
     server_socket.sendto(request_packet, (client_ip, client_port))
 
 
