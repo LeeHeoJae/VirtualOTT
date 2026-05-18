@@ -19,10 +19,10 @@ index = {
     '2': 'BBBBBB',
     '3': 'CCCCCC',
     '4': 'DDDDDD',
-    '5': 'EEEEEEE',
-    '6': 'FFFFFFF',
-    '7': 'GGGGGGG',
-    '8': 'HHHHH',
+    '5': 'EEEEEE',
+    '6': 'FFFFFF',
+    '7': 'GGGGGG',
+    '8': 'HHHHHH',
     '9': 'JJJJJJ',
 }
 while True:

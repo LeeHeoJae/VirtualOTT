@@ -19,7 +19,6 @@ class ConfigManager:
             value = value.strip()
             (ip, port) = value.split(':')
             self._data[name] = (ip.strip(), int(port.strip()))
-        print(self._data)
 
     def get_address(self, name):
         return self._data[name]

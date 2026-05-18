@@ -13,15 +13,15 @@ from packet import Packet
 #     'index_url' : 'abCDN.net/CXCXCX'
 # }
 dictionary = {
-    'index.netplus.com/AAAAAA': 'abCDN.net/AXAXAX',
-    'index.netplus.com/BBBBBB': 'abCDN.net/BXBXBX',
-    'index.netplus.com/CCCCCC': 'abCDN.net/CXCXCX',
-    'index.netplus.com/DDDDDD': 'abCDN.net/DXDXDX',
-    'index.netplus.com/EEEEEE': 'abCDN.net/EXEXEX',
-    'index.netplus.com/FFFFFF': 'abCDN.net/FXFXFX',
-    'index.netplus.com/GGGGGG': 'abCDN.net/GXGXGX',
-    'index.netplus.com/HHHHHH': 'abCDN.net/HXHXHX',
-    'index.netplus.com/IIIIII': 'abCDN.net/IXIXIX',
+    'https://index.netplus.com/AAAAAA': 'https://abCDN.net/AXAXAX',
+    'https://index.netplus.com/BBBBBB': 'https://abCDN.net/BXBXBX',
+    'https://index.netplus.com/CCCCCC': 'https://abCDN.net/CXCXCX',
+    'https://index.netplus.com/DDDDDD': 'https://abCDN.net/DXDXDX',
+    'https://index.netplus.com/EEEEEE': 'https://abCDN.net/EXEXEX',
+    'https://index.netplus.com/FFFFFF': 'https://abCDN.net/FXFXFX',
+    'https://index.netplus.com/GGGGGG': 'https://abCDN.net/GXGXGX',
+    'https://index.netplus.com/HHHHHH': 'https://abCDN.net/HXHXHX',
+    'https://index.netplus.com/IIIIII': 'https://abCDN.net/IXIXIX',
 }
 
 
@@ -37,6 +37,7 @@ def main():
         # query 단 하나
         if json_message['type'] == 'QUERY':
             print('LDNS에게서 Query')
+            print(json_message)
             send_response_ldns(server_socket, json_message['index_url'], json_message['transaction_id'],
                                (ldns_ip, ldns_port))
 

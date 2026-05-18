@@ -6,12 +6,12 @@ from packet import Packet
 # request: {
 #     'type' : 'QUERY',
 #     'transaction_id' : N
-#     'index_url' : 'abCDN.net'
+#     'index_url' : 'abCDN.net/CCCCCC'
 # }
 # response: {
 #     'type': 'MANIFEST',
 #     'transaction_id' : N
-#     'index_url' : 'abCDN.net'
+#     'index_url' : 'abCDN.net/CCCCCC'
 #     TODO
 # }
 

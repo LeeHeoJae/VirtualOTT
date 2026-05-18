@@ -45,6 +45,7 @@ def main():
     while True:
         request, (sender_ip, sender_port) = server_socket.recvfrom(2048)
         json_message = Packet.parse(request)
+        print(f'message: {json_message}')
         transaction_id = json_message['transaction_id']
         # query, response, manifest 세 가지 중 하나
         if json_message['type'] == 'QUERY':
@@ -61,7 +62,6 @@ def main():
 
 def ask_dns(server_socket, target_dns, transaction_id, target_address):
     print(f'{target_dns} DNS 서버에게 Query 요청')
-    # TODO: config.txt에서 target_dns에 해당하는 아이피와 포트 불러오기
     if target_dns == 'NET':
         (dns_ip, dns_port) = ConfigManager().get_address('netplus_dns_server')
     else:  # CDN
