@@ -1,4 +1,6 @@
 from socket import *
+
+from config_manager import ConfigManager
 from packet import Packet
 
 
@@ -12,7 +14,7 @@ def main():
 def select_movie(client_socket):
     index = input('영화의 인덱스를 입력해주세요: ')
     request_packet = Packet.make('GET_INDEX', movie_id=index)
-    client_socket.sendto(request_packet, ('127.0.0.1', 60001))
+    client_socket.sendto(request_packet, ConfigManager().get_address('netplus_web_server'))
     web_response, web_address = client_socket.recvfrom(1024)
     response_message = Packet.parse(web_response)
     print(response_message)
@@ -27,7 +29,7 @@ def select_movie(client_socket):
 def fetch_manifest(client_socket, selected_url):
     print('LDNS를 통해 Manifest 파일을 불러옵니다.')
     request_packet = Packet.make('QUERY', index_url=selected_url)
-    client_socket.sendto(request_packet, ('127.0.0.1', 60000))
+    client_socket.sendto(request_packet, ConfigManager().get_address('local_dns_server'))
     ldns_response, ldns_address = client_socket.recvfrom(1024)
     response_message = Packet.parse(ldns_response)
     print(response_message)

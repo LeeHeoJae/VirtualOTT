@@ -1,4 +1,6 @@
 from socket import *
+
+from config_manager import ConfigManager
 from packet import Packet
 
 
@@ -6,32 +8,30 @@ from packet import Packet
 # request: { from Client
 #     'type' : 'QUERY',
 #     'transaction_id' : N
-#     'index_url' : 'index.netplus.com'
+#     'index_url' : 'index.netplus.com/CCCCCC'
 # } -> response: { Client에게서 query가 들어왔으니 Net+ DNS 서버에게 query
 #     'type' : 'QUERY',
 #     'transaction_id' : N
-#     'index_url' : 'index.netplus.com'
+#     'index_url' : 'index.netplus.com/CCCCCC'
 # }
 # or { from Net+ DNS Server
 #     'type' : 'RESPONSE',
 #     'transaction_id' : N
-#     'index_url' : 'index.netplus.com'
-#     'cdn_ip' : '127.0.0.1',
-#     'cdn_port' : '60003'
+#     'index_url' : 'abCDN.net/CXCXCX'
 # } -> response: { Net+ DNS 서버에게 abCDN DNS 서버 주소를 받았으니 abCDN DNS 서버에게 query
 #     'type' : 'QUERY',
 #     'transaction_id' : N
-#     'index_url' : 'index.netplus.com'
+#     'index_url' : ''abCDN.net/CXCXCX'
 # }
 # or { from abCDN DNS Server
 #     'type' : 'MANIFEST',
 #     'transaction_id' : N
-#     'index_url' : 'index.netplus.com'
+#     'index_url' : 'abCDN.net/CXCXCX'
 #     TODO: Mainfest 구현
 # } -> response: { manifest 받았으니 client에게 전달
 #     'type' : 'MANIFEST',
 #     'transaction_id' : N
-#     'index_url' : 'index.netplus.com'
+#     'index_url' : 'abCDN.net/CXCXCX'
 #     TODO: Mainfest 구현
 # }
 
@@ -59,16 +59,14 @@ def main():
             send_response_client(server_socket, client_map[transaction_id], json_message)
 
 
-def ask_dns(server_socket, target_dns, transaction_id, query_value):
+def ask_dns(server_socket, target_dns, transaction_id, target_address):
     print(f'{target_dns} DNS 서버에게 Query 요청')
     # TODO: config.txt에서 target_dns에 해당하는 아이피와 포트 불러오기
     if target_dns == 'NET':
-        dns_ip = '127.0.0.1'
-        dns_port = 60002
+        (dns_ip, dns_port) = ConfigManager().get_address('netplus_dns_server')
     else:  # CDN
-        dns_ip = '127.0.0.1'
-        dns_port = 60003
-    request_packet = Packet.make('QUERY', transaction_id=transaction_id, index_url=query_value)
+        (dns_ip, dns_port) = ConfigManager().get_address('abCDN_dns_server')
+    request_packet = Packet.make('QUERY', transaction_id=transaction_id, index_url=target_address)
     server_socket.sendto(request_packet, (dns_ip, dns_port))
 
 
