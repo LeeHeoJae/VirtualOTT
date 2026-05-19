@@ -36,6 +36,7 @@ def main():
     file = open('utils/manifest.json')
     global manifest
     manifest = json.load(file)
+    file.close()
     while True:
         request, ldns_address = server_socket.recvfrom(2048)
         json_message = Packet.parse(request)
