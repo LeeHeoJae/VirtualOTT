@@ -113,3 +113,27 @@ def parse_timestamp(timestamp):
     start_time = start_time.strip()
     end_time = end_time.strip()
     return start_time, end_time
+
+
+def main():
+    hq_server = StreamingServer('HQ', 60001)
+    mq_server = StreamingServer('MQ', 60002)
+    lq_server = StreamingServer('LQ', 60003)
+
+    hq_thread = threading.Thread(target=hq_server.start_socket)
+    mq_thread = threading.Thread(target=mq_server.start_socket)
+    lq_thread = threading.Thread(target=lq_server.start_socket)
+
+    hq_thread.start()
+    mq_thread.start()
+    lq_thread.start()
+
+    print('스트리밍 서버가 실행되었습니다.')
+
+    hq_thread.join()
+    mq_thread.join()
+    lq_thread.join()
+
+
+if __name__ == '__main__':
+    main()
