@@ -30,9 +30,12 @@ from packet import Packet
 #     'manifest' : {
 #           "https://abCDN.net/HXHXHX": {
 #                "movie_id": 8,
-#                "HQ": [61001],
-#                "MQ": [61002],
-#                "LQ": [61003]
+#                "HQ": {
+#                   "ip":"127.0.0.1",
+#                   "port"":60001
+#                },
+#                "MQ": 위와 같이,
+#                "LQ": 위와 같이
 #           }
 #     }
 # } -> response: { manifest 받았으니 client에게 전달
@@ -41,9 +44,7 @@ from packet import Packet
 #     'manifest' : {
 #           "https://abCDN.net/HXHXHX": {
 #                "movie_id": 8,
-#                "HQ": [61001],
-#                "MQ": [61002],
-#                "LQ": [61003]
+#                위와 같이
 #           }
 #     }
 # }
