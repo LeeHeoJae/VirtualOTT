@@ -34,16 +34,15 @@ def main():
     while True:
         request, (ldns_ip, ldns_port) = server_socket.recvfrom(2048)
         json_message = Packet.parse(request)
+        print(f'LDNS에게 받은 내용: {json_message}')
         # query 단 하나
         if json_message['type'] == 'QUERY':
-            print('LDNS에게서 Query')
-            print(json_message)
+            print('5. LDNS 서버에게 영상에 해당하는 abCDN DNS 서버 주소를 보낸다.')
             send_response_ldns(server_socket, json_message['index_url'], json_message['transaction_id'],
                                (ldns_ip, ldns_port))
 
 
 def send_response_ldns(server_socket, target_address, transaction_id, request_address):
-    print(f'LDNS에게 Response')
     # target_address: index.netplus.com/CCCCCC
     # -> abCDN.net/CXCXCX
     data = {

@@ -36,14 +36,14 @@ def main():
     while True:
         request, ldns_address = server_socket.recvfrom(2048)
         json_message = Packet.parse(request)
+        print(f'LDNS에게 받은 내용: {json_message}')
         # query 단 하나
         if json_message['type'] == 'QUERY':
-            print('LDNS에게서 Query')
+            print('7. LDNS에게 영상에 해당하는 Manifest 파일을 전송한다.')
             send_response_ldns(server_socket, json_message['index_url'], json_message['transaction_id'], ldns_address)
 
 
 def send_response_ldns(server_socket, address, transaction_id, ldns_address):
-    print(f'LDNS에게 Response')
     data = {
         'index_url': address,
         'manifest': manifest[address]

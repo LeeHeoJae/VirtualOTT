@@ -28,8 +28,9 @@ index = {
 while True:
     client_request, client_address = server_socket.recvfrom(2048)
     json_message = Packet.parse(client_request)
-    print(json_message)
+    print(f'Client에게 받은 내용: {json_message}')
     if json_message['type'] == "GET_INDEX":
+        print('2. 선택한 영화의 주소를 반환한다')
         response = {
             'movie_id': json_message['movie_id'],
             'index_url': f'https://index.netplus.com/{index[json_message['movie_id']]}'

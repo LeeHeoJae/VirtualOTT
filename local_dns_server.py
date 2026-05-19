@@ -58,18 +58,18 @@ def main():
     while True:
         request, (sender_ip, sender_port) = server_socket.recvfrom(2048)
         json_message = Packet.parse(request)
-        print(f'message: {json_message}')
+        print(f'전송받은 내용: {json_message}')
         transaction_id = json_message['transaction_id']
         # query, response, manifest 세 가지 중 하나
         if json_message['type'] == 'QUERY':
-            print('Client에게서 Query')
             client_map[transaction_id] = (sender_ip, sender_port)
+            print('4. Net+ DNS 서버에게 Query를 보낸다.')
             ask_dns(server_socket, 'NET', transaction_id, json_message['index_url'])
         elif json_message['type'] == 'RESPONSE':
-            print('Net+ DNS 서버에게서 Response')
+            print('6. abCDN DNS 서버에게 Query를 보낸다.')
             ask_dns(server_socket, 'CDN', transaction_id, json_message['index_url'])
         elif json_message['type'] == 'MANIFEST':
-            print('abCDN DNS 서버에게서 MANIFEST를 Response')
+            print('8. Client에게 Manifest 파일을 전송한다.')
             send_response_client(server_socket, client_map[transaction_id], json_message)
 
 
