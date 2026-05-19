@@ -9,7 +9,7 @@ class ConfigManager:
         self.parse_data()
 
     def parse_data(self):
-        fp = open('./config.txt')
+        fp = open('config.txt')
         for line in fp.readlines():
             if not '=' in line:
                 continue

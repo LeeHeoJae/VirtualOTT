@@ -1,5 +1,5 @@
 from socket import *
-from packet import Packet
+from utils.packet import Packet
 
 # 목표: query를 받으면 abCDN DNS 서버 주소를 response
 # request: {

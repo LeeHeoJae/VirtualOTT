@@ -1,7 +1,7 @@
 from socket import *
 
-from config_manager import ConfigManager
-from packet import Packet
+from utils.config_manager import ConfigManager
+from utils.packet import Packet
 
 
 def main():
