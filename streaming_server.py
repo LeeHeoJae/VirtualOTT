@@ -1,6 +1,10 @@
+import json
+import threading
+import random
 from socket import *
 
 from utils.packet import Packet
+
 
 # request: {
 #     'type' : 'STREAM_REQUEST',
@@ -15,21 +19,39 @@ from utils.packet import Packet
 #     'encoding' : 'HQ',
 #     'chunk' : ['<xx:yy:zz:abc, xx:yy:zz:abc>', '<xx:yy:zz:abc, xx:yy:zz:abc>']
 # }
+# request: {
+#     'type' : 'STREAM_STOP',
+#     'transaction_id' : N,
+#     'movie_id' : 1,
+#     'encoding' : 'HQ'
+# } -> { stop reply를 보내야 할까?
+#     'type' : 'STREAM_STOP_REPLY',
+#     'transaction_id' : N,
+#     'movie_id' : 1,
+#     'encoding' : 'HQ',
+# }
 
 
 class StreamingServer:
-    def __init__(self, role, port):
-        self.role = role
+    def __init__(self, encoding, port):
+        self.session = {}
+        self.chunk_data = {}
+        self.encoding = encoding
         self.port = port
         self.parse_chunk()
         self.socket = socket(AF_INET, SOCK_DGRAM)
 
     def parse_chunk(self):
-        # TODO: role에 해당하는 chunk 파일 읽어놓기
-        None
+        file = open('chunk.json')
+        data = json.load(file)
+        for movie_id, contents in data.items():
+            for timestamp in contents['chunks'][self.encoding]:
+                (start_time, end_time) = parse_timestamp(timestamp)
+                self.chunk_data.setdefault(movie_id, {})
+                self.chunk_data[movie_id][start_time] = end_time
 
     def start_socket(self):
-        print(f'{self.role} 소켓 시작. ({self.port})')
+        print(f'{self.encoding} 소켓 시작. ({self.port})')
         self.socket.bind(('', self.port))
         while True:
             raw_data, sender_address = self.socket.recvfrom(1024)
@@ -38,17 +60,56 @@ class StreamingServer:
             self.handle_request(packet, sender_address)
 
     def handle_request(self, packet, sender_address):
-        if packet['type']=='STREAM_REQUEST':
-            if not self.has_encoding():
+        if packet['type'] == 'STREAM_REQUEST':
+            if packet['encoding'] != self.encoding:
                 print('존재하지 않는 인코딩을 요청함')
                 reply_packet = Packet.make('STREAM_UNKNOWN', transaction_id=packet['transaction_id'])
                 self.socket.sendto(reply_packet, sender_address)
                 return
-            last_time = packet['tN'] #현재 재생중인 청크의 마지막 time
+            if sender_address in self.session:  # 중복 패킷
+                self.session[sender_address].set()
+            stop_event = threading.Event()
+            self.session[sender_address] = stop_event
+            t = threading.Thread(
+                target=self.stream_chunks,
+                args=(packet, sender_address, stop_event),
+                daemon=True
+            )
+            t.start()
+        elif packet['type'] == 'STREAM_STOP':
+            if sender_address in self.session:
+                self.session[sender_address].set()
+                del self.session[sender_address]
+
+    def stream_chunks(self, packet, sender_address, stop_event):
+        movie_id = packet['movie_id']
+        last_time = packet['tN']
+        while True:
+            if last_time not in self.chunk_data[movie_id]:
+                break
+            start_time = last_time
+            end_time = self.chunk_data[movie_id][last_time]
+            reply_packet = Packet.make(
+                'STREAM_REPLY',
+                transaction_id=packet['transaction_id'],
+                movie_id=movie_id,
+                encoding=self.encoding,
+                chunk=f'<{start_time}, {end_time}>'
+            )
+            self.socket.sendto(reply_packet, sender_address)
+            last_time = end_time
+
+            chunk_delay = random.uniform(0.01, 10)
+
+            if stop_event.wait(timeout=chunk_delay):
+                break
+        if sender_address in self.session and self.session[sender_address] == stop_event:
+            del self.session[sender_address]
 
 
-
-
-    def has_encoding(self):
-        # TODO: 존재하지 않는 인코딩을 찾아왔을 수도 있음
-        None
+def parse_timestamp(timestamp):
+    timestamp = timestamp[1:-1]
+    start_time, end_time = timestamp.split(',')
+    start_time = start_time.strip()
+    end_time = end_time.strip()
+    return start_time, end_time
