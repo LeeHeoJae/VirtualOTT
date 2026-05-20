@@ -17,14 +17,14 @@ from utils.packet import Packet
 #     'transaction_id' : N,
 #     'movie_id' : 1,
 #     'encoding' : 'HQ',
-#     'chunk' : ['<xx:yy:zz:abc, xx:yy:zz:abc>', '<xx:yy:zz:abc, xx:yy:zz:abc>']
+#     'chunk' : '<xx:yy:zz:abc, xx:yy:zz:abc>'
 # }
 # request: {
 #     'type' : 'STREAM_STOP',
 #     'transaction_id' : N,
 #     'movie_id' : 1,
 #     'encoding' : 'HQ'
-# } -> { stop reply를 보내야 할까?
+# } -> { stop reply를 보내야 할까? 일단 안 보내기
 #     'type' : 'STREAM_STOP_REPLY',
 #     'transaction_id' : N,
 #     'movie_id' : 1,
