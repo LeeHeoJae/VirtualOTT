@@ -16,9 +16,10 @@ def main():
     streaming_client.start_streaming()
     while True:
         user_input = input().strip().lower()
-        if user_input == 'q':
+        if user_input == 'q' or user_input == 'ㅂ':
             print('스트리밍 종료')
-            streaming_client.stop_event.set()
+            streaming_client.stop_event.set() # 플레이어 종료
+            streaming_client.send_stream_stop() # 스트리밍 서버 종료
             client_socket.close()
             break
     # client_socket.close()
