@@ -13,7 +13,7 @@ class StreamingClient(object):
         self.movie_id = str(manifest['movie_id'])
         self.manifest = manifest
         self.encoding = 'HQ'  # 시작은 HQ
-        self.address = self.update_address()
+        self.address = self.get_address()
         self.current_time = 0  # 현재 플레이중인 시간
         self.buffered_time = 0  # 버퍼된 마지막 청크의 시간
         self.stop_event = threading.Event()
@@ -44,12 +44,17 @@ class StreamingClient(object):
         threading.Thread(target=self.player, args=(self.stop_event,), daemon=True).start()
         # threading.Thread(target=self.prober, daemon=True).start()
 
-    def send_stream_request(self):
+    def send_stream_request(self, is_changed_encoding=True):
+        if is_changed_encoding:
+            # TODO: tN에 따른 뭐시기...
+            last_time = format_time(0)
+        else:
+            last_time = format_time(self.buffered_time)
         request_packet = Packet.make(
             'STREAM_REQUEST',
             movie_id=self.movie_id,
             encoding=self.encoding,
-            tN=format_time(self.tN),
+            tN=last_time,
         )
         self.socket.sendto(request_packet, self.address)
 
@@ -58,7 +63,7 @@ class StreamingClient(object):
         self.socket.sendto(stop_packet, self.address)
 
     # 인코딩을 바꿀 때 필수로 사용
-    def update_address(self):
+    def get_address(self):
         address = self.manifest[self.encoding]
         return address['ip'], int(address['port'])
 
@@ -100,7 +105,7 @@ class StreamingClient(object):
                     print(f'버퍼가 찰 때까지 대기 중. 현재 버퍼 개수: {self.buffer.qsize()}')
             print('영상 재생 시작')
             while not stop_event.is_set():
-                # self.select_adaptive_encoding()
+                self.select_adaptive_encoding()
                 if self.buffer.qsize() == 0 or self.is_paused:
                     if self.buffer.qsize() == 0 and self.is_eof:
                         print('영상이 종료되었습니다.')
@@ -117,7 +122,8 @@ class StreamingClient(object):
                         if stop_event.wait(timeout=0.1):
                             return
                     if not stop_event.is_set():
-                        print(f'영상을 다시 재개합니다. 재생시점: {self.current_time}')
+                        print(f'영상을 다시 재개합니다. 재생시점: {format_time(self.current_time)}')
+                        self.send_stream_request(is_changed_encoding=False)
                         continue
                 if self.current_chunk is None or self.current_chunk['end_time'] == self.current_time:
                     print(f'버퍼 하나 소모. 현재 버퍼 개수: {self.buffer.qsize()}')
@@ -130,14 +136,15 @@ class StreamingClient(object):
 
     def select_adaptive_encoding(self):
         r_buffer = self.get_r_buffer()
+        if self.beta > r_buffer >= self.gamma:  # 보통 부하
+            return
+        self.send_stream_stop()
         if r_buffer >= self.beta:  # 저부하
             self.upgrade_encoding()
-        elif self.beta > r_buffer >= self.gamma:  # 보통 부하
-            pass
         else:  # 고부하
             self.downgrade_encoding()
-        # TODO: 이전 스트리밍 서버 stop, 새로운 스트리밍 서버로 updata
-        self.update_address()
+        self.address = self.get_address() # 주소 업데이트
+        self.send_stream_request(is_changed_encoding=True)
 
     def upgrade_encoding(self):
         if self.encoding == 'HQ':
