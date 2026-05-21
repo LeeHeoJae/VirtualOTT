@@ -1,6 +1,6 @@
 import json
-import threading
 import random
+import threading
 from socket import *
 
 from utils.packet import Packet
@@ -24,11 +24,12 @@ from utils.packet import Packet
 #     'transaction_id' : N,
 #     'movie_id' : 1,
 #     'encoding' : 'HQ'
-# } -> { stop reply를 보내야 할까? 일단 안 보내기
-#     'type' : 'STREAM_STOP_REPLY',
+# }
+# { 동영상을 완전히 전송했을 때 전송
+#     'type' : 'STREAM_END',
 #     'transaction_id' : N,
 #     'movie_id' : 1,
-#     'encoding' : 'HQ',
+#     'encoding' : 'HQ'
 # }
 
 
@@ -56,13 +57,13 @@ class StreamingServer:
         while True:
             raw_data, sender_address = self.socket.recvfrom(1024)
             packet = Packet.parse(raw_data)
-            print(f'{sender_address}에게서 패킷 수신. 내용: {packet}')
+            print(f'{self.encoding}서버 {sender_address}에게서 패킷 수신. 내용: {packet}')
             self.handle_request(packet, sender_address)
 
     def handle_request(self, packet, sender_address):
         if packet['type'] == 'STREAM_REQUEST':
             if packet['encoding'] != self.encoding:
-                print('존재하지 않는 인코딩을 요청함')
+                print(f'{self.encoding}서버 존재하지 않는 인코딩을 요청함')
                 reply_packet = Packet.make('STREAM_UNKNOWN', transaction_id=packet['transaction_id'])
                 self.socket.sendto(reply_packet, sender_address)
                 return
@@ -86,7 +87,7 @@ class StreamingServer:
         last_time = packet['tN']
         while True:
             if last_time not in self.chunk_data[movie_id]:
-                print(f'{movie_id}: 완전히 전송 완료')
+                print(f'{self.encoding}서버 {movie_id}: 완전히 전송 완료')
                 send_packet = Packet.make(
                     'STREAM_END',
                     transaction_id=packet['transaction_id'],
@@ -105,7 +106,7 @@ class StreamingServer:
                 chunk=f'<{start_time}, {end_time}>'
             )
             self.socket.sendto(reply_packet, sender_address)
-            print('패킷 전송 완료')
+            print(f'{self.encoding}서버 패킷 전송 완료')
             last_time = end_time
 
             chunk_delay = random.uniform(0.01, 10)
@@ -142,12 +143,6 @@ def main():
     hq_thread.join()
     mq_thread.join()
     lq_thread.join()
-
-    while True:
-        user_input = input().strip().lower()
-        if user_input == 'q':
-            print('스트리밍 서버 종료')
-            break
 
 
 if __name__ == '__main__':
