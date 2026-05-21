@@ -54,7 +54,7 @@ class StreamingClient(object):
             'STREAM_REQUEST',
             movie_id=self.movie_id,
             encoding=self.encoding,
-            tN=last_time,
+            tN=last_time, # TODO: tN이....면 안됨.......
         )
         self.socket.sendto(request_packet, self.address)
 
@@ -78,7 +78,7 @@ class StreamingClient(object):
                         if self.encoding == packet['encoding']:
                             start_time, end_time = parse_timestamp(packet['chunk'])
                             if self.buffer.qsize() == self.BUFFER_MAX_SIZE:
-                                print(f'버퍼 사이즈가 가득 찼습니다: {self.buffer.qsize()}')
+                                print(f'버퍼 사이즈가 가득 차서 유실되었습니다 ^^: {self.buffer.qsize()}')
                             if self.buffered_time == start_time:
                                 print(f'정상 패킷 수신: {packet["chunk"]}')
                                 self.buffered_time = end_time
@@ -105,7 +105,6 @@ class StreamingClient(object):
                     print(f'버퍼가 찰 때까지 대기 중. 현재 버퍼 개수: {self.buffer.qsize()}')
             print('영상 재생 시작')
             while not stop_event.is_set():
-                self.select_adaptive_encoding()
                 if self.buffer.qsize() == 0 or self.is_paused:
                     if self.buffer.qsize() == 0 and self.is_eof:
                         print('영상이 종료되었습니다.')
@@ -128,6 +127,7 @@ class StreamingClient(object):
                 if self.current_chunk is None or self.current_chunk['end_time'] == self.current_time:
                     print(f'버퍼 하나 소모. 현재 버퍼 개수: {self.buffer.qsize()}')
                     self.current_chunk = self.buffer.get()
+                    self.select_adaptive_encoding() # 인코딩을 천천히 바꾸게
                 self.current_time += 10
                 if stop_event.wait(timeout=0.01):  # 10ms마다 buffer 사용
                     break
