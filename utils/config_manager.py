@@ -9,7 +9,10 @@ class ConfigManager:
         self.parse_data()
 
     def parse_data(self):
-        fp = open('config.txt')
+        from pathlib import Path
+        current_path = Path(__file__).resolve()
+        utils_dir = current_path.parent
+        fp = open(utils_dir / 'config.txt')
         for line in fp.readlines():
             if not '=' in line:
                 continue

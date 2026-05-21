@@ -82,7 +82,7 @@ class StreamingServer:
                 del self.session[sender_address]
 
     def stream_chunks(self, packet, sender_address, stop_event):
-        movie_id = packet['movie_id']
+        movie_id = str(packet['movie_id'])
         last_time = packet['tN']
         while True:
             if last_time not in self.chunk_data[movie_id]:
