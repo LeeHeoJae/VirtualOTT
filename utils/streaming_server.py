@@ -86,6 +86,14 @@ class StreamingServer:
         last_time = packet['tN']
         while True:
             if last_time not in self.chunk_data[movie_id]:
+                print(f'{movie_id}: 완전히 전송 완료')
+                send_packet = Packet.make(
+                    'STREAM_END',
+                    transaction_id=packet['transaction_id'],
+                    movie_id=movie_id,
+                    encoding=self.encoding
+                )
+                self.socket.sendto(send_packet, sender_address)
                 break
             start_time = last_time
             end_time = self.chunk_data[movie_id][last_time]
@@ -97,6 +105,7 @@ class StreamingServer:
                 chunk=f'<{start_time}, {end_time}>'
             )
             self.socket.sendto(reply_packet, sender_address)
+            print('패킷 전송 완료')
             last_time = end_time
 
             chunk_delay = random.uniform(0.01, 10)

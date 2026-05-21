@@ -24,6 +24,7 @@ class StreamingClient(object):
         self.current_chunk = None
         self.tN = 0  # 현재 보고 있는 청크의 end_time
         self.is_paused = False
+        self.is_eof = False
 
         self.r_buffer = 0
         self.k = k
@@ -63,7 +64,6 @@ class StreamingClient(object):
 
     def receive_packet(self):
         try:
-            print('buffered time',self.buffered_time)
             while True:
                 raw_data, sender_address = self.socket.recvfrom(1024)
                 packet = Packet.parse(raw_data)
@@ -85,6 +85,8 @@ class StreamingClient(object):
                                 print(f'이미 버퍼된 chunk를 수신 buffered:{self.buffered_time}, 수신한 청크: {packet["chunk"]}')
                             elif self.buffered_time < start_time:
                                 print(f'패킷 유실을 감지했습니다: {packet["chunk"]}')
+                elif packet['type'] == 'STREAM_END':
+                    self.is_eof = True
         except Exception as e:
             print(f'receive_packet 에러 발생: {e}')
 
@@ -95,26 +97,30 @@ class StreamingClient(object):
                 if stop_event.wait(timeout=0.1):
                     return
                 else:
-                    print(f'버퍼가 찰 때까지 대기 중. 현재 버퍼: {self.buffer.qsize()}')
+                    print(f'버퍼가 찰 때까지 대기 중. 현재 버퍼 개수: {self.buffer.qsize()}')
             print('영상 재생 시작')
             while not stop_event.is_set():
                 # self.select_adaptive_encoding()
                 if self.buffer.qsize() == 0 or self.is_paused:
+                    if self.buffer.qsize() == 0 and self.is_eof:
+                        print('영상이 종료되었습니다.')
+                        stop_event.set()
+                        break
                     if self.is_paused:
-                        print(f'퍼즈되었습니다. 재생지점: {self.current_time}')
-                        # TODO: 퍼즈상태니까 스트리밍 패킷도 잠깐 멈추기
+                        print(f'퍼즈되었습니다. 재생지점: {format_time(self.current_time)}')
                         self.send_stream_stop()
                     else:
                         print('버퍼가 비었습니다. 대기를 시작합니다.')
                     # 퍼즈하거나 버퍼 최소사이즈를 충족하지 못하면 무한 대기
-                    while (
-                            self.is_paused or self.buffer.qsize() < self.BUFFER_MINIMAL_SIZE) and not stop_event.is_set():
+                    while ((self.is_paused or self.buffer.qsize() < self.BUFFER_MINIMAL_SIZE)
+                           and not stop_event.is_set()):
                         if stop_event.wait(timeout=0.1):
                             return
                     if not stop_event.is_set():
                         print(f'영상을 다시 재개합니다. 재생시점: {self.current_time}')
                         continue
                 if self.current_chunk is None or self.current_chunk['end_time'] == self.current_time:
+                    print(f'버퍼 하나 소모. 현재 버퍼 개수: {self.buffer.qsize()}')
                     self.current_chunk = self.buffer.get()
                 self.current_time += 10
                 if stop_event.wait(timeout=0.01):  # 10ms마다 buffer 사용
