@@ -116,9 +116,9 @@ def parse_timestamp(timestamp):
 
 
 def main():
-    hq_server = StreamingServer('HQ', 60001)
-    mq_server = StreamingServer('MQ', 60002)
-    lq_server = StreamingServer('LQ', 60003)
+    hq_server = StreamingServer('HQ', 61001)
+    mq_server = StreamingServer('MQ', 61002)
+    lq_server = StreamingServer('LQ', 61003)
 
     hq_thread = threading.Thread(target=hq_server.start_socket)
     mq_thread = threading.Thread(target=mq_server.start_socket)
@@ -133,6 +133,12 @@ def main():
     hq_thread.join()
     mq_thread.join()
     lq_thread.join()
+
+    while True:
+        user_input = input().strip().lower()
+        if user_input == 'q':
+            print('스트리밍 서버 종료')
+            break
 
 
 if __name__ == '__main__':

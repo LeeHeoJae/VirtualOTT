@@ -2,6 +2,7 @@ from socket import *
 
 from utils.config_manager import ConfigManager
 from utils.packet import Packet
+from utils.streaming_client import StreamingClient
 
 
 def main():
@@ -11,7 +12,16 @@ def main():
     print('3. Local DNS 서버에게 query를 전달한다')
     manifest = fetch_manifest(client_socket, selected_movie_url)
     print('9. abCDN서버를 선택하여 전송한다')
-    client_socket.close()
+    streaming_client = StreamingClient(client_socket, manifest)
+    streaming_client.start_streaming()
+    while True:
+        user_input = input().strip().lower()
+        if user_input == 'q':
+            print('스트리밍 종료')
+            streaming_client.stop_event.set()
+            client_socket.close()
+            break
+    # client_socket.close()
 
 
 def select_movie(client_socket):
