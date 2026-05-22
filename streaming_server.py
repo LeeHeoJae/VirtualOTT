@@ -48,8 +48,9 @@ class StreamingServer:
         for movie_id, contents in data.items():
             for timestamp in contents['chunks'][self.encoding]:
                 (start_time, end_time) = parse_timestamp(timestamp)
-                self.chunk_data.setdefault(movie_id, {})
-                self.chunk_data[movie_id][start_time] = end_time
+                self.chunk_data.setdefault(movie_id, [])
+                self.chunk_data[movie_id].append((start_time, end_time))
+            self.chunk_data[movie_id].sort(key=lambda x: x[0])
 
     def start_socket(self):
         print(f'{self.encoding} 소켓 시작. ({self.port})')
@@ -87,8 +88,8 @@ class StreamingServer:
         movie_id = str(packet['movie_id'])
         last_time = deformat_time(packet['tN'])
         while True:
-            # TODO: last_time이 사잇값일 수도 있음
-            if last_time not in self.chunk_data[movie_id]:
+            start_time, end_time = self.search_chunk(movie_id, last_time)
+            if start_time is None:  # 청크가 존재하지 않음
                 print(f'{self.encoding}서버 {movie_id}: 완전히 전송 완료')
                 send_packet = Packet.make(
                     'STREAM_END',
@@ -98,8 +99,6 @@ class StreamingServer:
                 )
                 self.socket.sendto(send_packet, sender_address)
                 break
-            start_time = last_time
-            end_time = self.chunk_data[movie_id][last_time]
             reply_packet = Packet.make(
                 'STREAM_REPLY',
                 transaction_id=packet['transaction_id'],
@@ -111,12 +110,31 @@ class StreamingServer:
             print(f'{self.encoding}서버 패킷 전송 완료: <{format_time(start_time)}, {format_time(end_time)}>')
             last_time = end_time
 
-            chunk_delay = random.uniform(0.01, 10)
+            chunk_delay = random.uniform(0.02, 7)
 
             if stop_event.wait(timeout=chunk_delay):
                 break
         if sender_address in self.session and self.session[sender_address] == stop_event:
             del self.session[sender_address]
+
+    def search_chunk(self, movie_id, searching_time):
+        chunks = self.chunk_data.get(movie_id, [])
+        if not chunks:
+            return None, None
+        left = 0
+        right = len(chunks) - 1
+
+        while left <= right:
+            mid = (left + right) // 2
+            start_time, end_time = chunks[mid]
+            if start_time <= searching_time < end_time:
+                return start_time, end_time
+            elif searching_time < start_time:
+                right = mid - 1
+            else:
+                left = mid + 1
+                
+        return None, None
 
 
 # ms -> <xx:yy:zz:abc>
