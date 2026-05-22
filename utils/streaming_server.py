@@ -85,8 +85,9 @@ class StreamingServer:
 
     def stream_chunks(self, packet, sender_address, stop_event):
         movie_id = str(packet['movie_id'])
-        last_time = packet['tN']
+        last_time = deformat_time(packet['tN'])
         while True:
+            # TODO: last_time이 사잇값일 수도 있음
             if last_time not in self.chunk_data[movie_id]:
                 print(f'{self.encoding}서버 {movie_id}: 완전히 전송 완료')
                 send_packet = Packet.make(
@@ -104,10 +105,10 @@ class StreamingServer:
                 transaction_id=packet['transaction_id'],
                 movie_id=movie_id,
                 encoding=self.encoding,
-                chunk=f'<{start_time}, {end_time}>'
+                chunk=f'<{format_time(start_time)}, {format_time(end_time)}>'
             )
             self.socket.sendto(reply_packet, sender_address)
-            print(f'{self.encoding}서버 패킷 전송 완료')
+            print(f'{self.encoding}서버 패킷 전송 완료: <{format_time(start_time)}, {format_time(end_time)}>')
             last_time = end_time
 
             chunk_delay = random.uniform(0.01, 10)
@@ -118,12 +119,38 @@ class StreamingServer:
             del self.session[sender_address]
 
 
+# ms -> <xx:yy:zz:abc>
+def format_time(ms):
+    seconds = ms // 1000
+    minutes = seconds // 60
+    hours = minutes // 60
+
+    ms_part = ms % 1000
+    sec_part = seconds % 60
+    min_part = minutes % 60
+
+    return f"{hours:02d}:{min_part:02d}:{sec_part:02d}:{ms_part:03d}"
+
+
+# <xx:yy:zz:abc, xx:yy:zz:abc> -> ms, ms
 def parse_timestamp(timestamp):
     timestamp = timestamp[1:-1]
+
     start_time, end_time = timestamp.split(',')
     start_time = start_time.strip()
     end_time = end_time.strip()
-    return start_time, end_time
+
+    return deformat_time(start_time), deformat_time(end_time)
+
+
+# xx:yy:zz:abc -> ms
+def deformat_time(timestamp):
+    hour, minute, second, ms = timestamp.split(':')
+    result = int(ms)
+    result += 1000 * int(second)
+    result += 60 * 1000 * int(minute)
+    result += 60 * 60 * 1000 * int(hour)
+    return result
 
 
 def main():
