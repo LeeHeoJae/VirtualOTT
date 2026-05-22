@@ -3,7 +3,7 @@ import random
 import threading
 from socket import *
 
-from utils.packet import Packet
+from packet import Packet
 
 
 # request: {

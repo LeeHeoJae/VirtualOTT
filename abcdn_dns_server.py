@@ -1,7 +1,7 @@
 import json
 from socket import *
 
-from utils.packet import Packet
+from packet import Packet
 
 # 목표: query를 받으면 manifest 파일 전송
 # request: {
@@ -33,7 +33,7 @@ def main():
     server_socket = socket(AF_INET, SOCK_DGRAM)
     server_socket.bind(('', server_port))
     print('abCDN DNS Server 시작')
-    file = open('utils/manifest.json')
+    file = open('manifest.json')
     global manifest
     manifest = json.load(file)
     file.close()

@@ -1,8 +1,8 @@
 from socket import *
 
-from utils.config_manager import ConfigManager
-from utils.packet import Packet
-from utils.streaming_client import StreamingClient
+from config_manager import ConfigManager
+from packet import Packet
+from streaming_client import StreamingClient
 
 
 def main():

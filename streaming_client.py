@@ -3,7 +3,7 @@ import threading
 from collections import deque
 from socket import *
 
-from utils.packet import Packet
+from packet import Packet
 
 
 class StreamingClient(object):

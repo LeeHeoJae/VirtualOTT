@@ -1,5 +1,5 @@
 from socket import *
-from utils.packet import Packet
+from packet import Packet
 
 # request: { from Client
 #     'type' : 'GET_INDEX',

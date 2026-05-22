@@ -1,7 +1,7 @@
 from socket import *
 
-from utils.config_manager import ConfigManager
-from utils.packet import Packet
+from config_manager import ConfigManager
+from packet import Packet
 
 
 # 목표: client 에게 query를 받으면 dns 서버들에게 query를 보내서 최종적으로 manifest 파일을 client에게 보내는 것
