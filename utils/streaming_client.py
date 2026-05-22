@@ -7,7 +7,7 @@ from utils.packet import Packet
 
 
 class StreamingClient(object):
-    def __init__(self, client_socket: socket, manifest, buffer_max_size=20, buffer_minimal_size=3, k=3, alpha=0.8,
+    def __init__(self, client_socket: socket, manifest, buffer_max_size=20, buffer_minimal_size=5, k=3, alpha=0.8,
                  beta=0.8, gamma=0.4):
         self.socket = client_socket
         self.movie_id = str(manifest['movie_id'])
@@ -21,8 +21,7 @@ class StreamingClient(object):
         self.BUFFER_MAX_SIZE = buffer_max_size  # 버퍼에 들어갈 수 있는 최대 청크 양
         self.BUFFER_MINIMAL_SIZE = buffer_minimal_size  # 버퍼에 들어가 있어야 하는 최소 양
         self.buffer = queue.Queue(maxsize=self.BUFFER_MAX_SIZE)
-        self.current_chunk = None
-        self.tN = 0  # 현재 보고 있는 청크의 end_time
+        self.current_chunk: dict = None
         self.is_paused = False
         self.is_eof = False
 
@@ -32,6 +31,7 @@ class StreamingClient(object):
         self.beta = beta
         self.gamma = gamma
         self.probe_history = deque(maxlen=self.k)
+        self.encoding_cooltime = 0  # 인코딩 변경하고 바로 바뀌지 않도록
 
     def start_streaming(self):
         print('스트리밍을 시작합니다.')
@@ -45,16 +45,18 @@ class StreamingClient(object):
         # threading.Thread(target=self.prober, daemon=True).start()
 
     def send_stream_request(self, is_changed_encoding=True):
-        if is_changed_encoding:
-            # TODO: tN에 따른 뭐시기...
-            last_time = format_time(0)
-        else:
+        if is_changed_encoding:  # 인코딩 변경은 현재 청크의 tN으로
+            if self.current_chunk is None:
+                last_time = format_time(0)
+            else:
+                last_time = format_time(self.current_chunk['end_time'])
+        else:  # 영상 재개는 buffered chunk의 마지막 시간
             last_time = format_time(self.buffered_time)
         request_packet = Packet.make(
             'STREAM_REQUEST',
             movie_id=self.movie_id,
             encoding=self.encoding,
-            tN=last_time, # TODO: tN이....면 안됨.......
+            tN=last_time,
         )
         self.socket.sendto(request_packet, self.address)
 
@@ -90,7 +92,7 @@ class StreamingClient(object):
                                 print(f'이미 버퍼된 chunk를 수신 buffered:{self.buffered_time}, 수신한 청크: {packet["chunk"]}')
                             elif self.buffered_time < start_time:
                                 print(f'패킷 유실을 감지했습니다: {packet["chunk"]}')
-                elif packet['type'] == 'STREAM_END':
+                elif packet['type'] == 'STREAM_END' and packet['encoding'] == self.encoding:
                     self.is_eof = True
         except Exception as e:
             print(f'receive_packet 에러 발생: {e}')
@@ -98,11 +100,13 @@ class StreamingClient(object):
     # 중지, 재생, encoding 변경
     def player(self, stop_event):
         try:
-            if self.buffer.qsize() < self.BUFFER_MINIMAL_SIZE and not stop_event.is_set():
-                if stop_event.wait(timeout=0.1):
+            # 초기 버퍼링
+            while self.buffer.qsize() < self.BUFFER_MINIMAL_SIZE and not stop_event.is_set():
+                if self.is_eof:
+                    break
+                print(f'버퍼가 찰 때까지 버퍼링 중입니다. 현재 버퍼 개수: {self.buffer.qsize()} -> 목표 버퍼 개수: {self.BUFFER_MINIMAL_SIZE}')
+                if stop_event.wait(timeout=0.2):
                     return
-                else:
-                    print(f'버퍼가 찰 때까지 대기 중. 현재 버퍼 개수: {self.buffer.qsize()}')
             print('영상 재생 시작')
             while not stop_event.is_set():
                 if self.buffer.qsize() == 0 or self.is_paused:
@@ -122,29 +126,41 @@ class StreamingClient(object):
                             return
                     if not stop_event.is_set():
                         print(f'영상을 다시 재개합니다. 재생시점: {format_time(self.current_time)}')
-                        self.send_stream_request(is_changed_encoding=False)
+                        if self.buffer.qsize() < self.BUFFER_MAX_SIZE:
+                            self.send_stream_request(is_changed_encoding=False)
                         continue
                 if self.current_chunk is None or self.current_chunk['end_time'] == self.current_time:
-                    print(f'버퍼 하나 소모. 현재 버퍼 개수: {self.buffer.qsize()}')
+                    print(f'버퍼 하나 소모. 현재 버퍼 개수: {self.buffer.qsize()}. 시청 지점: {format_time(self.current_time)}')
                     self.current_chunk = self.buffer.get()
-                    self.select_adaptive_encoding() # 인코딩을 천천히 바꾸게
                 self.current_time += 10
+                if self.encoding_cooltime > 0:
+                    self.encoding_cooltime -= 10
+                if self.current_time % 200 == 0:  # 200ms마다 인코딩 확인
+                    self.select_adaptive_encoding()
                 if stop_event.wait(timeout=0.01):  # 10ms마다 buffer 사용
                     break
         except Exception as e:
             print(f'player 에러 발생: {e}')
 
     def select_adaptive_encoding(self):
-        r_buffer = self.get_r_buffer()
+        if self.encoding_cooltime > 0:
+            return
+        self.probe()
+        r_buffer = self.calculate_r_buffer()
         if self.beta > r_buffer >= self.gamma:  # 보통 부하
             return
+
         self.send_stream_stop()
         if r_buffer >= self.beta:  # 저부하
             self.upgrade_encoding()
         else:  # 고부하
             self.downgrade_encoding()
-        self.address = self.get_address() # 주소 업데이트
+
+        # TODO: 인코딩 변경되면 인코딩 청크 비워줘야 함. (경우에 따라 다를 수 있음)
+        self.address = self.get_address()  # 주소 업데이트
         self.send_stream_request(is_changed_encoding=True)
+
+        self.encoding_cooltime = 3000
 
     def upgrade_encoding(self):
         if self.encoding == 'HQ':
@@ -164,25 +180,15 @@ class StreamingClient(object):
             self.encoding = 'LQ'
         print('인코딩을 다운그레이드합니다.')
 
-    def get_r_buffer(self):
-        something = self.get_average_ratio_of_fullness()
+    def calculate_r_buffer(self):
+        something = sum(self.probe_history) / len(self.probe_history)
         result = self.alpha * self.r_buffer + (1 - self.alpha) * something
         self.r_buffer = result
         return result
 
     def probe(self):
         result = self.buffer.qsize() / self.BUFFER_MAX_SIZE
-        if len(self.probe_history) + 1 == self.k:
-            self.probe_history.pop()
         self.probe_history.append(result)
-
-    def get_average_ratio_of_fullness(self):
-        self.probe()
-        result = 0
-        for i in range(len(self.probe_history)):
-            result += self.probe_history[i]
-        result /= len(self.probe_history)
-        return result
 
 
 # ms -> <xx:yy:zz:abc>
