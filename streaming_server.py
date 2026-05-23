@@ -127,8 +127,13 @@ class StreamingServer:
         while left <= right:
             mid = (left + right) // 2
             start_time, end_time = chunks[mid]
-            if start_time <= searching_time < end_time:
+            if start_time == searching_time:
                 return start_time, end_time
+            elif start_time < searching_time < end_time:
+                if mid + 1 < len(chunks):
+                    return chunks[mid+1]
+                else:
+                    return None, None
             elif searching_time < start_time:
                 right = mid - 1
             else:
