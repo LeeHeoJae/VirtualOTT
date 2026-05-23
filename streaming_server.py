@@ -101,7 +101,6 @@ class StreamingServer:
                 break
             reply_packet = Packet.make(
                 'STREAM_REPLY',
-                transaction_id=packet['transaction_id'],
                 movie_id=movie_id,
                 encoding=self.encoding,
                 chunk=f'<{format_time(start_time)}, {format_time(end_time)}>'
@@ -110,7 +109,7 @@ class StreamingServer:
             print(f'{self.encoding}서버 패킷 전송 완료: <{format_time(start_time)}, {format_time(end_time)}>')
             last_time = end_time
 
-            chunk_delay = random.uniform(0.02, 7)
+            chunk_delay = random.uniform(0.2, 1.5)
 
             if stop_event.wait(timeout=chunk_delay):
                 break
