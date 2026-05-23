@@ -109,8 +109,15 @@ class StreamingServer:
             print(f'{self.encoding}서버 패킷 전송 완료: <{format_time(start_time)}, {format_time(end_time)}>')
             last_time = end_time
 
-            chunk_delay = random.uniform(0.2, 1.5)
+            #chunk_delay = random.uniform(0.2, 5)
 
+            # HQ가 되면 버퍼가 덜 쌓이도록, LQ가 되면 버퍼가 더 쌓이도록 조작
+            if self.encoding == 'HQ':
+                chunk_delay = random.uniform(0.8, 3)
+            elif self.encoding == 'MQ':
+                chunk_delay = random.uniform(0.4, 1.5)
+            else:
+                chunk_delay = random.uniform(0.2, 1)
             if stop_event.wait(timeout=chunk_delay):
                 break
         if sender_address in self.session and self.session[sender_address] == stop_event:
