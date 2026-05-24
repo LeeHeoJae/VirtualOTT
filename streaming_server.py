@@ -116,7 +116,7 @@ class StreamingServer:
             if self.encoding == 'HQ':
                 chunk_delay = random.uniform(0.8, 3)
             elif self.encoding == 'MQ':
-                chunk_delay = random.uniform(0.4, 1.5)
+                chunk_delay = random.uniform(0.7, 2.5)
             else:
                 chunk_delay = random.uniform(0.2, 1)
             if stop_event.wait(timeout=chunk_delay):

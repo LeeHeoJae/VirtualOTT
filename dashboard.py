@@ -17,6 +17,7 @@ class DashBoard:
         self.time = tk.StringVar(value='00:00:00:000')
         self.buffered_time = tk.StringVar(value='00:00:00:000')
         self.buffer = tk.StringVar(value='0 / 20')
+        self.speed_time = tk.StringVar(value='1')
 
         self.create_widget()
         self.update_dashboard()
@@ -40,12 +41,16 @@ class DashBoard:
         ttk.Label(frame, text="버퍼된 지점:").grid(row=4, column=0, sticky=tk.W, pady=5)
         ttk.Label(frame, textvariable=self.buffered_time).grid(row=4, column=1, sticky=tk.W, pady=5)
 
-        ttk.Label(frame, text="재생 진행률(현재시간/버퍼된시간):").grid(row=5, column=0, sticky=tk.W, pady=15)
+        ttk.Label(frame, text="재생 진행률(현재시간/버퍼된시간):").grid(row=5, column=0, sticky=tk.W, pady=10)
         self.progress = ttk.Progressbar(frame, orient="horizontal", length=250, mode="determinate")
-        self.progress.grid(row=5, column=1, sticky=tk.W, pady=15)
+        self.progress.grid(row=5, column=1, sticky=tk.W, pady=10)
 
         ttk.Label(frame, text="시스템 메시지:").grid(row=6, column=0, sticky=tk.W, pady=5)
         ttk.Label(frame, textvariable=self.status).grid(row=6, column=1, sticky=tk.W, pady=5)
+
+        ttk.Label(frame, textvariable=self.speed_time).grid(row=7, column=0, sticky=tk.W, pady=5)
+        ttk.Button(frame, text='1배속', command=self.original_speed).grid(row=7, column=1, sticky=tk.W)
+        ttk.Button(frame, text='2배속', command=self.double_speed).grid(row=8, column=1, sticky=tk.W)
 
     def update_dashboard(self):
         self.encoding.set(self.client.encoding)
@@ -56,7 +61,9 @@ class DashBoard:
         if self.client.buffered_time > 0:
             ratio = (self.client.current_time / self.client.buffered_time) * 100
             self.progress['value'] = min(ratio, 100)
-        is_chunk_done = self.client.current_chunk is None or self.client.current_chunk['end_time'] <= self.client.current_time
+        self.speed_time.set('2배속' if self.client.is_double_speed else '1배속')
+        is_chunk_done = self.client.current_chunk is None or self.client.current_chunk[
+            'end_time'] <= self.client.current_time
         if self.client.is_eof and self.client.buffer.empty() and is_chunk_done:
             self.status.set('영상 종료')
             return
@@ -68,3 +75,11 @@ class DashBoard:
             self.status.set('재생 중')
 
         self.root.after(100, self.update_dashboard)
+
+    def double_speed(self):
+        print('속도를 2배속으로 변경합니다')
+        self.client.is_double_speed = True
+
+    def original_speed(self):
+        print('속도를 1배속으로 변경합니다')
+        self.client.is_double_speed = False

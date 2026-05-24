@@ -29,6 +29,7 @@ class StreamingClient(object):
         self.is_paused = False
         self.is_eof = False
         self.is_overflowed = False
+        self.is_double_speed = False
 
         self.r_buffer = 0
         self.k = k
@@ -169,7 +170,11 @@ class StreamingClient(object):
                         print(f'버퍼에 여유가 생겼습니다. 스트리밍 재개: {self.buffer.qsize()}')
                         self.is_overflowed = False
                         self.send_stream_request(is_changed_encoding=False)
-                self.current_time += 10
+                if self.is_double_speed:
+                    self.current_time += 20
+                else:
+                    self.current_time += 10
+
                 if not self.is_eof:
                     if self.encoding_cooltime > 0:
                         self.encoding_cooltime -= 10
