@@ -23,7 +23,7 @@ index = {
     '6': 'FFFFFF',
     '7': 'GGGGGG',
     '8': 'HHHHHH',
-    '9': 'JJJJJJ',
+    '9': 'IIIIII',
 }
 while True:
     client_request, client_address = server_socket.recvfrom(2048)
