@@ -57,11 +57,17 @@ class StreamingServer:
         print(f'{self.encoding} 소켓 시작. ({self.port})')
         self.socket.bind(('', self.port))
         while True:
-            # TODO: 클라이언트가 팅겨서 꺼져버리면 에러가 뜸
-            raw_data, sender_address = self.socket.recvfrom(1024)
-            packet = Packet.parse(raw_data)
-            print(f'{self.encoding}서버 {sender_address}에게서 패킷 수신. 내용: {packet}')
-            self.handle_request(packet, sender_address)
+            try:
+                raw_data, sender_address = self.socket.recvfrom(1024)
+                packet = Packet.parse(raw_data)
+                print(f'{self.encoding}서버 {sender_address}에게서 패킷 수신. 내용: {packet}')
+                self.handle_request(packet, sender_address)
+            except ConnectionResetError:
+                print(f'{self.encoding}서버 클라이언트 비정상 종료 감지')
+                continue
+            except Exception as e:
+                print(f'{self.encoding}서버 에러 발생: {e}')
+                continue
 
     def handle_request(self, packet, sender_address):
         if packet['type'] == 'STREAM_REQUEST':
