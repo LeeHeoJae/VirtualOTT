@@ -1,4 +1,5 @@
 import json
+from format import format_time
 
 # 각 인코딩의 청크 길이 (ms단위)
 CHUNK_SIZE = {
@@ -21,17 +22,6 @@ VIDEO_LENGTH = [
 ]
 
 
-# ms를 xx:yy:zz:abc 포맷으로 변경
-def format_time(ms):
-    seconds = ms // 1000
-    minutes = seconds // 60
-    hours = minutes // 60
-
-    ms_part = ms % 1000
-    sec_part = seconds % 60
-    min_part = minutes % 60
-
-    return f"{hours:02d}:{min_part:02d}:{sec_part:02d}:{ms_part:03d}"
 
 
 # 특정 인코딩에 맞는 청크 리스트 만들기
