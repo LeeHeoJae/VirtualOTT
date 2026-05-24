@@ -92,7 +92,6 @@ class StreamingClient(object):
                         continue
                     if self.buffer.full():
                         print(f'버퍼 오버플로우 발생. 잠시 스트리밍 중지: {self.buffer.qsize()}')
-                        # TODO: 잠깐 중지했다가 다시 요청
                         self.send_stream_stop()
                         self.is_overflowed = True
                         continue
@@ -141,8 +140,9 @@ class StreamingClient(object):
                     return
             print('영상 재생 시작')
             while not stop_event.is_set():
-                if self.buffer.qsize() == 0 or self.is_paused:
-                    if self.buffer.qsize() == 0 and self.is_eof:
+                is_end_chunk = self.current_chunk is None or self.current_chunk['end_time'] <= self.current_time
+                if (is_end_chunk and self.buffer.qsize() == 0) or self.is_paused:
+                    if is_end_chunk and self.buffer.qsize() == 0 and self.is_eof:
                         print('영상이 종료되었습니다.')
                         stop_event.set()
                         break
@@ -167,7 +167,7 @@ class StreamingClient(object):
                 if self.is_overflowed:
                     if self.buffer.qsize() <= (self.BUFFER_MAX_SIZE // 4 * 3):
                         print(f'버퍼에 여유가 생겼습니다. 스트리밍 재개: {self.buffer.qsize()}')
-                        self.is_overflowed= False
+                        self.is_overflowed = False
                         self.send_stream_request(is_changed_encoding=False)
                 self.current_time += 10
                 if not self.is_eof:

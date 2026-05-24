@@ -56,15 +56,15 @@ class DashBoard:
         if self.client.buffered_time > 0:
             ratio = (self.client.current_time / self.client.buffered_time) * 100
             self.progress['value'] = min(ratio, 100)
-
-        if self.client.is_eof and self.client.buffer.empty() and self.client.current_time == self.client.buffered_time:
+        is_chunk_done = self.client.current_chunk is None or self.client.current_chunk['end_time'] <= self.client.current_time
+        if self.client.is_eof and self.client.buffer.empty() and is_chunk_done:
             self.status.set('영상 종료')
-        elif self.client.is_paused or self.client.buffer.qsize() == 0:
+            return
+        elif self.client.is_paused or (self.client.buffer.qsize() == 0 and not self.client.is_eof):
             self.status.set('버퍼링 중...')
         elif self.client.is_overflowed:
             self.status.set('버퍼가 가득 참 (스트리밍 일시 중지)')
         else:
             self.status.set('재생 중')
 
-        if not self.client.is_eof or not self.client.buffer.empty():  # 100ms마다 반복
-            self.root.after(100, self.update_dashboard)
+        self.root.after(100, self.update_dashboard)
