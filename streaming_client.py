@@ -27,6 +27,7 @@ class StreamingClient(object):
         self.current_chunk: dict = None
         self.is_paused = False
         self.is_eof = False
+        self.is_overflowed = False
 
         self.r_buffer = 0
         self.k = k
@@ -89,11 +90,13 @@ class StreamingClient(object):
                     if end_time <= self.current_time:
                         continue
                     if self.buffer.full():
-                        print(f'버퍼 사이즈가 가득 차서 유실되었습니다 ^^: {self.buffer.qsize()}')
+                        print(f'버퍼 오버플로우 발생. 잠시 스트리밍 중지: {self.buffer.qsize()}')
                         # TODO: 잠깐 중지했다가 다시 요청
+                        self.send_stream_stop()
+                        self.is_overflowed = True
                         continue
                     if self.last_encoding is not None and self.last_encoding != self.encoding:
-                        if self.current_chunk['end_time'] <= start_time: # i) 새 청크가 일찍 옴
+                        if self.current_chunk['end_time'] <= start_time:  # i) 새 청크가 일찍 옴
                             while not self.buffer.empty():  # 버퍼 초기화
                                 self.buffer.get()
                             self.buffered_time = end_time
@@ -160,6 +163,11 @@ class StreamingClient(object):
                 if self.current_chunk is None or self.current_chunk['end_time'] <= self.current_time:  # 살짝 삐끗할 수도
                     print(f'버퍼 하나 소모. 현재 버퍼 개수: {self.buffer.qsize()}. 시청 지점: {format_time(self.current_time)}')
                     self.current_chunk = self.buffer.get()
+                if self.is_overflowed:
+                    if self.buffer.qsize() <= (self.BUFFER_MAX_SIZE // 4 * 3):
+                        print(f'버퍼에 여유가 생겼습니다. 스트리밍 재개: {self.buffer.qsize()}')
+                        self.is_overflowed= False
+                        self.send_stream_request(is_changed_encoding=False)
                 self.current_time += 10
                 if not self.is_eof:
                     if self.encoding_cooltime > 0:
