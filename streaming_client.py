@@ -7,8 +7,8 @@ from packet import Packet
 
 
 class StreamingClient(object):
-    def __init__(self, client_socket: socket, manifest, buffer_max_size=20, buffer_minimal_size=5, k=3, alpha=0.8,
-                 beta=0.8, gamma=0.4):
+    def __init__(self, client_socket: socket, manifest, buffer_max_size=20, buffer_minimal_size=5, k=3, alpha=0.5,
+                 beta=0.6, gamma=0.3):
         self.socket = client_socket
         self.movie_id = str(manifest['movie_id'])
         self.manifest = manifest
