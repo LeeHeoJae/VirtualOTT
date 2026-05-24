@@ -1,8 +1,11 @@
+import threading
 from socket import *
 
 from config_manager import ConfigManager
+from dashboard import DashBoard
 from packet import Packet
 from streaming_client import StreamingClient
+import tkinter as tk
 
 
 def main():
@@ -14,6 +17,16 @@ def main():
     print('9. abCDN서버를 선택하여 전송한다')
     streaming_client = StreamingClient(client_socket, manifest)
     streaming_client.start_streaming()
+    root = tk.Tk()
+    dashboard = DashBoard(root, streaming_client)
+    listener = threading.Thread(target=input_listener,
+                                args=(streaming_client, client_socket, root),
+                                daemon=True)
+    listener.start()
+    root.mainloop()
+
+
+def input_listener(streaming_client,client_socket, root):
     while True:
         user_input = input().strip().lower()
         if user_input == 'q' or user_input == 'ㅂ':
@@ -21,10 +34,8 @@ def main():
             streaming_client.stop_event.set() # 플레이어 종료
             streaming_client.send_stream_stop() # 스트리밍 서버 종료
             client_socket.close()
+            root.after(0, root.destroy)
             break
-    # client_socket.close()
-
-
 def select_movie(client_socket):
     index = input('영화의 인덱스를 입력해주세요: ')
     request_packet = Packet.make('GET_INDEX', movie_id=index)

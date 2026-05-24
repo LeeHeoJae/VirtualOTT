@@ -1,0 +1,70 @@
+import tkinter as tk
+from tkinter import ttk
+
+from streaming_client import StreamingClient, format_time
+
+
+class DashBoard:
+    def __init__(self, root, client: StreamingClient):
+        self.root = root
+        self.client = client
+        self.root.title('대쉬보드')
+        self.root.geometry('500x300')
+
+        self.encoding = tk.StringVar(value='HQ')
+        self.r_buffer = tk.StringVar(value="0.000")
+        self.status = tk.StringVar(value='-')
+        self.time = tk.StringVar(value='00:00:00:000')
+        self.buffered_time = tk.StringVar(value='00:00:00:000')
+        self.buffer = tk.StringVar(value='0 / 20')
+
+        self.create_widget()
+        self.update_dashboard()
+
+    def create_widget(self):
+        frame = ttk.Frame(self.root, padding='20')
+        frame.pack(fill=tk.BOTH, expand=True)
+
+        ttk.Label(frame, text="현재 인코딩 화질:").grid(row=0, column=0, sticky=tk.W, pady=5)
+        ttk.Label(frame, textvariable=self.encoding, font=("Arial", 10, "bold")).grid(row=0, column=1, sticky=tk.W,
+                                                                                      pady=5)
+
+        ttk.Label(frame, text="최신 R_buffer:").grid(row=1, column=0, sticky=tk.W, pady=5)
+        ttk.Label(frame, textvariable=self.r_buffer).grid(row=1, column=1, sticky=tk.W, pady=5)
+
+        ttk.Label(frame, text="현재 버퍼 개수:").grid(row=2, column=0, sticky=tk.W, pady=5)
+        ttk.Label(frame, textvariable=self.buffer).grid(row=2, column=1, sticky=tk.W, pady=5)
+
+        ttk.Label(frame, text="현재 재생 지점:").grid(row=3, column=0, sticky=tk.W, pady=5)
+        ttk.Label(frame, textvariable=self.time).grid(row=3, column=1, sticky=tk.W, pady=5)
+        ttk.Label(frame, text="버퍼된 지점:").grid(row=4, column=0, sticky=tk.W, pady=5)
+        ttk.Label(frame, textvariable=self.buffered_time).grid(row=4, column=1, sticky=tk.W, pady=5)
+
+        ttk.Label(frame, text="재생 진행률(현재시간/버퍼된시간):").grid(row=5, column=0, sticky=tk.W, pady=15)
+        self.progress = ttk.Progressbar(frame, orient="horizontal", length=250, mode="determinate")
+        self.progress.grid(row=5, column=1, sticky=tk.W, pady=15)
+
+        ttk.Label(frame, text="시스템 메시지:").grid(row=6, column=0, sticky=tk.W, pady=5)
+        ttk.Label(frame, textvariable=self.status).grid(row=6, column=1, sticky=tk.W, pady=5)
+
+    def update_dashboard(self):
+        self.encoding.set(self.client.encoding)
+        self.r_buffer.set(f'{self.client.r_buffer:.4f}')
+        self.buffer.set(f'{self.client.buffer.qsize()} / {self.client.BUFFER_MAX_SIZE}')
+        self.time.set(format_time(self.client.current_time))
+        self.buffered_time.set(format_time(self.client.buffered_time))
+        if self.client.buffered_time > 0:
+            ratio = (self.client.current_time / self.client.buffered_time) * 100
+            self.progress['value'] = min(ratio, 100)
+
+        if self.client.is_eof and self.client.buffer.empty() and self.client.current_time == self.client.buffered_time:
+            self.status.set('영상 종료')
+        elif self.client.is_paused or self.client.buffer.qsize() == 0:
+            self.status.set('버퍼링 중...')
+        elif self.client.is_overflowed:
+            self.status.set('버퍼가 가득 참 (스트리밍 일시 중지)')
+        else:
+            self.status.set('재생 중')
+
+        if not self.client.is_eof or not self.client.buffer.empty():  # 100ms마다 반복
+            self.root.after(100, self.update_dashboard)
