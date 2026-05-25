@@ -11,6 +11,9 @@ class DashBoard:
         self.root.title('대쉬보드')
         self.root.geometry('500x300')
 
+        # 창이 최상단에 뜨도록
+        self.root.attributes('-topmost', True)
+
         self.encoding = tk.StringVar(value='HQ')
         self.r_buffer = tk.StringVar(value="0.000")
         self.status = tk.StringVar(value='-')

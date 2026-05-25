@@ -174,7 +174,10 @@ class StreamingClient(object):
                         self.is_overflowed = False
                         self.send_stream_request(is_changed_encoding=False)
                 if self.is_double_speed:
-                    self.current_time += 20
+                    if self.current_time + 10 == self.buffered_time:
+                        self.current_time += 10
+                    else:
+                        self.current_time += 20
                 else:
                     self.current_time += 10
 

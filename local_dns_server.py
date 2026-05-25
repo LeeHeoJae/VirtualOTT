@@ -72,6 +72,8 @@ def main():
         elif json_message['type'] == 'MANIFEST':
             print('8. Client에게 Manifest 파일을 전송한다.')
             send_response_client(server_socket, client_map[transaction_id], json_message)
+            if transaction_id in client_map:
+                del client_map[transaction_id]
 
 
 def ask_dns(server_socket, target_dns, transaction_id, target_address):
