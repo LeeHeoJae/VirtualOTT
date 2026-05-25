@@ -116,7 +116,7 @@ class StreamingServer:
             print(f'{self.encoding}서버 패킷 전송 완료: <{format_time(start_time)}, {format_time(end_time)}>')
             last_time = end_time
 
-            if random.random() < 0.2:
+            if random.random() < 0.15:
                 chunk_delay = random.uniform(10, 20)
                 print(f'{self.encoding}서버 네트워크 혼잡 상태 발생: {int(chunk_delay)}s')
             else:
