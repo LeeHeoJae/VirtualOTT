@@ -9,8 +9,8 @@ from packet import Packet
 
 
 class StreamingClient(object):
-    def __init__(self, client_socket: socket, manifest, buffer_max_size=20, buffer_minimal_size=5, k=3, alpha=0.5,
-                 beta=0.6, gamma=0.3):
+    def __init__(self, client_socket: socket, manifest, buffer_max_size=7, buffer_minimal_size=3, k=4, alpha=0.2,
+                 beta=0.7, gamma=0.3):
         self.socket = client_socket
         self.movie_id = str(manifest['movie_id'])
         self.manifest = manifest
@@ -38,7 +38,7 @@ class StreamingClient(object):
         self.beta = beta
         self.gamma = gamma
         self.probe_history = deque(maxlen=self.k)
-        self.encoding_cooltime = 3000  # 인코딩 변경하고 바로 바뀌지 않도록
+        self.encoding_cooltime = 2.5 * buffer_minimal_size * 1000  # 버퍼에 찬 값은 다 사용한 후에 체크하도록
         self.probe_cooltime = 4000
 
     def start_streaming(self):
@@ -104,6 +104,7 @@ class StreamingClient(object):
                                 'end_time': end_time,
                             })
                             self.last_encoding = self.encoding
+                            print(f'정상 패킷 수신(화질전환): {packet["chunk"]}')
                         else:  # ii) 새 청크가 늦게 옴
                             continue
                         continue
@@ -231,7 +232,7 @@ class StreamingClient(object):
             self.encoding = 'HQ'
         else:
             self.encoding = 'MQ'
-        print(f'인코딩을 다운그레이드합니다. {self.last_encoding} -> {self.encoding}. (k={self.k}, beta={self.beta}, gamma={self.gamma}) R_buffer: {self.r_buffer}')
+        print(f'인코딩을 업그레이드합니다. {self.last_encoding} -> {self.encoding}. (k={self.k}, beta={self.beta}, gamma={self.gamma}) R_buffer: {self.r_buffer}')
 
     def downgrade_encoding(self):
         if self.encoding == 'LQ':
@@ -240,7 +241,7 @@ class StreamingClient(object):
             self.encoding = 'MQ'
         else:
             self.encoding = 'LQ'
-        print(f'인코딩을 업그레이드합니다. {self.last_encoding} -> {self.encoding}. (k={self.k}, beta={self.beta}, gamma={self.gamma}) R_buffer: {self.r_buffer}')
+        print(f'인코딩을 다운그레이드합니다. {self.last_encoding} -> {self.encoding}. (k={self.k}, beta={self.beta}, gamma={self.gamma}) R_buffer: {self.r_buffer}')
 
     def manual_upgrade(self, enforce_blackout = False):
         original_encoding = self.encoding
