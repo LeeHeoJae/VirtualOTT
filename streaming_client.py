@@ -169,7 +169,7 @@ class StreamingClient(object):
                             self.encoding_cooltime -= 100
                             if self.probe_cooltime <= 0:
                                 self.probe()
-                                self.probe_cooltime = 2000
+                                self.probe_cooltime = 1000
                             if self.encoding_cooltime <= 0:
                                 self.select_adaptive_encoding()
                                 self.encoding_cooltime = 10000
@@ -256,7 +256,7 @@ class StreamingClient(object):
             self.apply_network_encoding_change(original_encoding)
 
     def apply_network_encoding_change(self, original_encoding, enforce_blackout = False):
-        self.encoding_cooltime = 20000
+        self.encoding_cooltime = 10000
         self.probe_history.clear()
         self.last_encoding = original_encoding
         self.send_stream_stop()
