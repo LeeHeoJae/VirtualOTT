@@ -1,5 +1,6 @@
 import queue
 import threading
+import time
 from collections import deque
 from socket import *
 from format import format_time, parse_timestamp
@@ -18,7 +19,6 @@ class StreamingClient(object):
         self.address = self.get_address()
         self.current_time = 0  # 현재 플레이중인 시간
         self.buffered_time = 0  # 버퍼된 마지막 청크의 시간
-        self.transition_time = None  # 새 청크가 들어왔을 때 어디부터 시작할지..
         self.tN = 0
         self.stop_event = threading.Event()
 
@@ -90,15 +90,12 @@ class StreamingClient(object):
                         continue
 
                     start_time, end_time = parse_timestamp(packet['chunk'])
-                    if end_time <= self.current_time:
+                    if end_time <= self.current_time:  # 이미 지난 청크
                         continue
-                    if self.buffer.full():
-                        print(f'버퍼 오버플로우 발생. 잠시 스트리밍 중지: {self.buffer.qsize()}')
-                        self.send_stream_stop()
-                        self.is_overflowed = True
-                        continue
-                    if self.last_encoding is not None and self.last_encoding != self.encoding:
-                        if self.current_chunk['end_time'] <= start_time:  # i) 새 청크가 일찍 옴
+
+                    if self.last_encoding is not None and self.last_encoding != self.encoding:  # 인코딩이 변경되었을 때
+                        current_end_time = self.current_chunk['end_time'] if self.current_chunk else 0
+                        if current_end_time <= start_time:  # i) 새 청크가 일찍 옴 or ii) 드디어 조건을 만족하는 청크가 도착
                             while not self.buffer.empty():  # 버퍼 초기화
                                 self.buffer.get()
                             self.buffered_time = end_time
@@ -110,7 +107,11 @@ class StreamingClient(object):
                         else:  # ii) 새 청크가 늦게 옴
                             continue
                         continue
-
+                    if self.buffer.full():  # 오버플로우 발생
+                        print(f'버퍼 오버플로우 발생. 잠시 스트리밍 중지: {self.buffer.qsize()}')
+                        self.send_stream_stop()
+                        self.is_overflowed = True
+                        continue
                     if self.buffered_time == start_time:
                         print(f'정상 패킷 수신: {packet["chunk"]}')
                         self.buffered_time = end_time
@@ -126,6 +127,7 @@ class StreamingClient(object):
                         print(f'패킷 유실을 감지했습니다: {packet["chunk"]}')
                 elif packet['type'] == 'STREAM_END' and packet['encoding'] == self.encoding:
                     self.is_eof = True
+                    self.is_blackout = False
 
         except Exception as e:
             print(f'receive_packet 에러 발생: {e}')
@@ -152,11 +154,24 @@ class StreamingClient(object):
                         print(f'퍼즈되었습니다. 재생지점: {format_time(self.current_time)}')
                         self.send_stream_stop()
                     else:
-                        print('버퍼가 비었습니다.(blackout) 대기를 시작합니다.')
-                        self.is_blackout = True
+                        if self.last_encoding != self.encoding:
+                            print(f'새 인코딩({self.encoding}) 청크의 지연으로 블랙아웃 발생. 대기를 시작합니다.')
+                            self.is_blackout = True
+                        else:
+                            print('버퍼가 비었습니다. 대기를 시작합니다.')
                     # 퍼즈하거나 버퍼가 없으면 무한 대기
                     while ((self.is_paused or self.buffer.qsize() == 0)
                            and not stop_event.is_set()):
+                        if not self.is_paused and not self.is_eof:
+                            # 버퍼링 중에도 필요하면 인코딩이 변경되도록
+                            self.probe_cooltime -= 100
+                            self.encoding_cooltime -= 100
+                            if self.probe_cooltime <= 0:
+                                self.probe()
+                                self.probe_cooltime = 2000
+                            if self.encoding_cooltime <= 0:
+                                self.select_adaptive_encoding()
+                                self.encoding_cooltime = 10000
                         if stop_event.wait(timeout=0.1):
                             return
                     if not stop_event.is_set():
@@ -166,8 +181,8 @@ class StreamingClient(object):
                             self.send_stream_request(is_changed_encoding=False)
                         continue
                 if self.current_chunk is None or self.current_chunk['end_time'] <= self.current_time:  # 살짝 삐끗할 수도
-                    print(f'버퍼 하나 소모. 현재 버퍼 개수: {self.buffer.qsize()}. 시청 지점: {format_time(self.current_time)}')
                     self.current_chunk = self.buffer.get()
+                    print(f'버퍼 하나 소모. 현재 버퍼 개수: {self.buffer.qsize()}. 시청 지점: {format_time(self.current_time)}')
                 if self.is_overflowed:
                     if self.buffer.qsize() <= (self.BUFFER_MAX_SIZE // 4 * 3):
                         print(f'버퍼에 여유가 생겼습니다. 스트리밍 재개: {self.buffer.qsize()}')
@@ -182,22 +197,20 @@ class StreamingClient(object):
                     self.current_time += 10
 
                 if not self.is_eof:
-                    if self.encoding_cooltime > 0:
-                        self.encoding_cooltime -= 10
-                    if self.probe_cooltime > 0:
-                        self.probe_cooltime -= 10
-                    if self.current_time % 2000 == 0:
+                    self.encoding_cooltime -= 10
+                    self.probe_cooltime -= 10
+                    if self.encoding_cooltime <= 0:
                         self.select_adaptive_encoding()
-                    if self.current_time % 1000 == 0 and self.probe_cooltime <= 0:
+                        self.encoding_cooltime = 10000
+                    if self.probe_cooltime <= 0:
                         self.probe()
+                        self.probe_cooltime = 2000
                 if stop_event.wait(timeout=0.01):  # 10ms마다 buffer 사용
                     break
         except Exception as e:
             print(f'player 에러 발생: {e}')
 
     def select_adaptive_encoding(self):
-        if self.encoding_cooltime > 0:
-            return
         if len(self.probe_history) < self.k:
             return
         if self.beta > self.r_buffer >= self.gamma:  # 보통 부하
@@ -207,16 +220,9 @@ class StreamingClient(object):
             self.upgrade_encoding()
         else:  # 고부하
             self.downgrade_encoding()
-        self.encoding_cooltime = 6000
-        self.probe_cooltime = 4000
         if original_encoding == self.encoding:
             return
-
-        self.last_encoding = original_encoding
-        self.send_stream_stop()
-        self.tN = self.current_chunk['end_time'] if self.current_chunk else 0
-        self.address = self.get_address()  # 주소 업데이트
-        self.send_stream_request(is_changed_encoding=True)
+        self.apply_network_encoding_change(original_encoding)
 
     def upgrade_encoding(self):
         if self.encoding == 'HQ':
@@ -225,7 +231,7 @@ class StreamingClient(object):
             self.encoding = 'HQ'
         else:
             self.encoding = 'MQ'
-        print(f'인코딩을 업그레이드합니다. {self.last_encoding} -> {self.encoding}. R_buffer: {self.r_buffer}')
+        print(f'인코딩을 다운그레이드합니다. {self.last_encoding} -> {self.encoding}. (k={self.k}, beta={self.beta}, gamma={self.gamma}) R_buffer: {self.r_buffer}')
 
     def downgrade_encoding(self):
         if self.encoding == 'LQ':
@@ -234,7 +240,35 @@ class StreamingClient(object):
             self.encoding = 'MQ'
         else:
             self.encoding = 'LQ'
-        print(f'인코딩을 다운그레이드합니다. {self.last_encoding} -> {self.encoding}. R_buffer: {self.r_buffer}')
+        print(f'인코딩을 업그레이드합니다. {self.last_encoding} -> {self.encoding}. (k={self.k}, beta={self.beta}, gamma={self.gamma}) R_buffer: {self.r_buffer}')
+
+    def manual_upgrade(self, enforce_blackout = False):
+        original_encoding = self.encoding
+        self.upgrade_encoding()
+        if original_encoding != self.encoding:
+            self.apply_network_encoding_change(original_encoding, enforce_blackout)
+
+    def manual_downgrade(self):
+        original_encoding = self.encoding
+        self.downgrade_encoding()
+        if original_encoding != self.encoding:
+            self.apply_network_encoding_change(original_encoding)
+
+    def apply_network_encoding_change(self, original_encoding, enforce_blackout = False):
+        self.encoding_cooltime = 20000
+        self.probe_history.clear()
+        self.last_encoding = original_encoding
+        self.send_stream_stop()
+        self.tN = self.current_chunk['end_time'] if self.current_chunk else 0
+        self.address = self.get_address()
+        if enforce_blackout:
+            print('패킷 송신을 지연시켜 블랙아웃 재현')
+            def delayed_request():
+                time.sleep(10)
+                self.send_stream_request(is_changed_encoding=True)
+            threading.Thread(target=delayed_request, daemon=True).start()
+        else:
+            self.send_stream_request(is_changed_encoding=True)
 
     def calculate_r_buffer(self):
         if not self.probe_history:

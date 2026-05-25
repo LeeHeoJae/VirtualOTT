@@ -9,7 +9,7 @@ class DashBoard:
         self.root = root
         self.client = client
         self.root.title('대쉬보드')
-        self.root.geometry('500x300')
+        self.root.geometry('500x400')
 
         # 창이 최상단에 뜨도록
         self.root.attributes('-topmost', True)
@@ -52,8 +52,16 @@ class DashBoard:
         ttk.Label(frame, textvariable=self.status).grid(row=6, column=1, sticky=tk.W, pady=5)
 
         ttk.Label(frame, textvariable=self.speed_time).grid(row=7, column=0, sticky=tk.W, pady=5)
-        ttk.Button(frame, text='1배속', command=self.original_speed).grid(row=7, column=1, sticky=tk.W)
-        ttk.Button(frame, text='2배속', command=self.double_speed).grid(row=8, column=1, sticky=tk.W)
+
+        btn_frame = ttk.Frame(frame)
+        btn_frame.grid(row=8, column=0, columnspan=2, sticky=tk.W, pady=15)
+
+        ttk.Button(btn_frame, text='1배속', command=self.original_speed).grid(row=1, column=0, padx=3)
+        ttk.Button(btn_frame, text='2배속', command=self.double_speed).grid(row=1, column=1, padx=3)
+
+        ttk.Button(btn_frame, text='인코딩 업', command=self.encoding_up).grid(row=0, column=0, padx=3)
+        ttk.Button(btn_frame, text='인코딩 다운', command=self.encoding_down).grid(row=0, column=1, padx=3)
+        ttk.Button(btn_frame, text='인코딩 업, 강제 지연', command=self.enforce_blackout).grid(row=0, column=2, padx=3)
 
     def update_dashboard(self):
         self.encoding.set(self.client.encoding)
@@ -90,3 +98,12 @@ class DashBoard:
     def original_speed(self):
         print('속도를 1배속으로 변경합니다')
         self.client.is_double_speed = False
+
+    def encoding_up(self):
+        self.client.manual_upgrade()
+
+    def encoding_down(self):
+        self.client.manual_downgrade()
+
+    def enforce_blackout(self):
+        self.client.manual_upgrade(True)
