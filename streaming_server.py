@@ -116,15 +116,11 @@ class StreamingServer:
             print(f'{self.encoding}서버 패킷 전송 완료: <{format_time(start_time)}, {format_time(end_time)}>')
             last_time = end_time
 
-            #chunk_delay = random.uniform(0.2, 5)
-
-            # HQ가 되면 버퍼가 덜 쌓이도록, LQ가 되면 버퍼가 더 쌓이도록 조작
-            if self.encoding == 'HQ':
-                chunk_delay = random.uniform(0.8, 3)
-            elif self.encoding == 'MQ':
-                chunk_delay = random.uniform(0.7, 2.5)
+            if random.random() < 0.2:
+                chunk_delay = random.uniform(10, 20)
+                print(f'{self.encoding}서버 네트워크 혼잡 상태 발생: {int(chunk_delay)}s')
             else:
-                chunk_delay = random.uniform(0.2, 1)
+                chunk_delay = random.uniform(1, 1.5)
             if stop_event.wait(timeout=chunk_delay):
                 break
         if sender_address in self.session and self.session[sender_address] == stop_event:
