@@ -185,7 +185,7 @@ class StreamingClient(object):
                     self.current_chunk = self.buffer.get()
                     print(f'버퍼 하나 소모. 현재 버퍼 개수: {self.buffer.qsize()}. 시청 지점: {format_time(self.current_time)}')
                 if self.is_overflowed:
-                    if self.buffer.qsize() <= (self.BUFFER_MAX_SIZE // 4 * 3):
+                    if self.buffer.qsize() <= int(self.BUFFER_MAX_SIZE / 4 * 3):
                         print(f'버퍼에 여유가 생겼습니다. 스트리밍 재개: {self.buffer.qsize()}')
                         self.is_overflowed = False
                         self.send_stream_request(is_changed_encoding=False)
