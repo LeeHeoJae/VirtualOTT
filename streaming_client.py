@@ -30,6 +30,7 @@ class StreamingClient(object):
         self.is_eof = False
         self.is_overflowed = False
         self.is_double_speed = False
+        self.is_blackout = False
 
         self.r_buffer = 0
         self.k = k
@@ -151,13 +152,15 @@ class StreamingClient(object):
                         print(f'퍼즈되었습니다. 재생지점: {format_time(self.current_time)}')
                         self.send_stream_stop()
                     else:
-                        print('버퍼가 비었습니다. 대기를 시작합니다.')
-                    # 퍼즈하거나 버퍼 최소사이즈를 충족하지 못하면 무한 대기
-                    while ((self.is_paused or self.buffer.qsize() < self.BUFFER_MINIMAL_SIZE)
+                        print('버퍼가 비었습니다.(blackout) 대기를 시작합니다.')
+                        self.is_blackout = True
+                    # 퍼즈하거나 버퍼가 없으면 무한 대기
+                    while ((self.is_paused or self.buffer.qsize() == 0)
                            and not stop_event.is_set()):
                         if stop_event.wait(timeout=0.1):
                             return
                     if not stop_event.is_set():
+                        self.is_blackout = False
                         print(f'영상을 다시 재개합니다. 재생시점: {format_time(self.current_time)}')
                         if self.buffer.qsize() < self.BUFFER_MAX_SIZE:
                             self.send_stream_request(is_changed_encoding=False)

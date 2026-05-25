@@ -64,10 +64,14 @@ class DashBoard:
         self.speed_time.set('2배속' if self.client.is_double_speed else '1배속')
         is_chunk_done = self.client.current_chunk is None or self.client.current_chunk[
             'end_time'] <= self.client.current_time
-        if self.client.is_eof and self.client.buffer.empty() and is_chunk_done:
+        if self.client.is_blackout:
+            self.status.set('블랙 아웃 발생')
+        elif self.client.is_eof and self.client.buffer.empty() and is_chunk_done:
             self.status.set('영상 종료')
             return
-        elif self.client.is_paused or (self.client.buffer.qsize() == 0 and not self.client.is_eof):
+        elif self.client.is_paused:
+            self.status.set('퍼즈되었습니다.')
+        elif self.client.buffer.qsize() == 0 and is_chunk_done and not self.client.is_eof:
             self.status.set('버퍼링 중...')
         elif self.client.is_overflowed:
             self.status.set('버퍼가 가득 참 (스트리밍 일시 중지)')
