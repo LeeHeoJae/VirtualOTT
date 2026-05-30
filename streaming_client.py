@@ -69,7 +69,8 @@ class StreamingClient(object):
         self.socket.sendto(request_packet, self.address)
 
     def send_stream_stop(self):
-        stop_packet = Packet.make('STREAM_STOP', movie_id=self.movie_id, encoding=self.encoding)
+        encoding = self.last_encoding if self.last_encoding else self.encoding
+        stop_packet = Packet.make('STREAM_STOP', movie_id=self.movie_id, encoding=encoding)
         self.socket.sendto(stop_packet, self.address)
 
     # 인코딩을 바꿀 때 필수로 사용
